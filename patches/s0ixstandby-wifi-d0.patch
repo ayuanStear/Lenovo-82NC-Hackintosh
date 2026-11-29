@@ -1,0 +1,105 @@
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index c694958..f98a01e 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -2,0 +3,8 @@
++## 0.5.20 (unreleased)
++
++- Fix `-s0ixwifipm` on CNVi Wi-Fi: after Deep Idle wake, explicitly put the
++  PCI function back into D0 before AirportItlwm resumes. The previous path
++  left `00:14.3` in D3hot (`IOPCIPMCSState = 11`) while the driver was already
++  active, causing a long NIC reinitialization and delayed DHCP after wake.
++  Config-space BARs/command are restored if the function resets.
++
+diff --git a/S0ixStandby/S0ixStandby.cpp b/S0ixStandby/S0ixStandby.cpp
+index 2497f46..6df2998 100644
+--- a/S0ixStandby/S0ixStandby.cpp
++++ b/S0ixStandby/S0ixStandby.cpp
+@@ -31,3 +31,3 @@
+-//              -s0ixwifipm let IOPCIFamily put the Wi-Fi PCI function in D3 for
+-//                          sleep (enablePCIPowerManagement), with _PS3 and config
+-//                          restore on wake (experimental)
++//              -s0ixwifipm put the Wi-Fi PCI function in D3 for Deep Idle and
++//                          explicitly restore it to D0 before AirportItlwm wakes
++//                          (experimental; fixes CNVi staying in D3hot)
+@@ -1038,0 +1039 @@ bool S0ixStandby::setupWifiPM()
++	for (uint32_t i = 0; i < 16; i++) wifiCfg[i] = found->configRead32((UInt8)(i * 4));
+@@ -1043,2 +1044,39 @@ bool S0ixStandby::setupWifiPM()
+-// Re-asserts D3hot before each Deep Idle (in case firmware brought a device
+-// back to D0). Devices stay in D3hot after wake: they have no driver.
++// IOPCIFamily puts the function in D3 for the halt, but on this CNVi it did
++// not reliably return it to D0 before the driver's wake path. Force D0 and
++// restore BARs/command if the function lost its config header.
++void S0ixStandby::wifiWake()
++{
++	wifiWakeRestored = false;
++	wifiPmcsrWake = 0xFFFF;
++	if (!wifiDev || !wifiPmCap) return;
++
++	uint16_t pm = wifiDev->configRead16(wifiPmCap + 4);
++	if (pm == 0xFFFF) return;
++	if ((pm & 3) != 0) {
++		// Bits 1:0 select D0; PME_Status is write-1-to-clear.
++		wifiDev->configWrite16(wifiPmCap + 4, (uint16_t)(pm & ~0x8003u));
++		IODelay(10000);   // PCI PM: 10 ms D3hot -> D0
++		pm = wifiDev->configRead16(wifiPmCap + 4);
++	}
++
++	if ((pm & 3) == 0) {
++		bool reset = false;
++		for (uint32_t i = 4; i <= 9; i++)
++			if (wifiDev->configRead32((UInt8)(i * 4)) != wifiCfg[i]) reset = true;
++		if (reset) {
++			for (uint32_t i = 4; i <= 9; i++)
++				wifiDev->configWrite32((UInt8)(i * 4), wifiCfg[i]);
++			wifiDev->configWrite32(0x3C, wifiCfg[15]);
++			wifiDev->configWrite16(kIOPCIConfigCommand, (uint16_t)wifiCfg[1]);
++		}
++		wifiWakeRestored = true;
++	}
++	wifiPmcsrWake = pm;
++	if (wifiWakeRestored)
++		LOG("Wi-Fi wake PMCSR D0 (0x%04x)", pm);
++	else
++		LOG("Wi-Fi wake D0 restore failed: PMCSR 0x%04x", pm);
++}
++
++// Re-asserts D3hot before each Deep Idle for driverless devices. Devices stay
++// in D3hot after wake: they have no driver.
+@@ -2264 +2302 @@ void S0ixStandby::onWake()
+-	wifiPmcsrWake = wifiDev ? wifiDev->configRead16(wifiPmCap + 4) : 0xFFFF;
++	if (wifiDev) wifiWake();
+@@ -2463,3 +2501,5 @@ void S0ixStandby::publish()
+-		char w[96];
+-		snprintf(w, sizeof(w), "at sleep action D%u (0x%04x), at wake action D%u (0x%04x)",
+-		         snap.wifiPmcsrSleep & 3, snap.wifiPmcsrSleep, snap.wifiPmcsrWake & 3, snap.wifiPmcsrWake);
++		uint16_t now = wifiDev->configRead16(wifiPmCap + 4);
++		char w[160];
++		snprintf(w, sizeof(w), "at sleep action D%u (0x%04x), wake restore D%u (0x%04x), now D%u (0x%04x)%s",
++		         snap.wifiPmcsrSleep & 3, snap.wifiPmcsrSleep, snap.wifiPmcsrWake & 3, snap.wifiPmcsrWake,
++		         now & 3, now, wifiWakeRestored ? ", D0 restore OK" : ", D0 restore not needed/failed");
+diff --git a/S0ixStandby/S0ixStandby.hpp b/S0ixStandby/S0ixStandby.hpp
+index c73f192..c0484ae 100644
+--- a/S0ixStandby/S0ixStandby.hpp
++++ b/S0ixStandby/S0ixStandby.hpp
+@@ -242,4 +242,4 @@ private:
+-	// -s0ixwifipm: let IOPCIFamily put the Wi-Fi PCI function into D3 for
+-	// sleep (IOPCIDevice::enablePCIPowerManagement), as Apple's own drivers
+-	// do. IOPCIFamily then also runs the device's ACPI _PS3 and restores its
+-	// config space on wake. PMCSR is sampled at the sleep/wake actions.
++	// -s0ixwifipm: put the Wi-Fi PCI function into D3 for Deep Idle and
++	// explicitly return it to D0 before the AirportItlwm wake path. The
++	// IOPCIFamily-only path left CNVi in D3hot while awake, which made the
++	// driver reinitialize the NIC after every wake.
+@@ -251,0 +252,2 @@ private:
++	uint32_t wifiCfg[16] {};
++	bool wifiWakeRestored {false};
+@@ -253,0 +256 @@ private:
++	void wifiWake();
+diff --git a/VERSION b/VERSION
+index 5ca9ac6..5025832 100644
+--- a/VERSION
++++ b/VERSION
+@@ -1 +1 @@
+-0.5.19
++0.5.20
