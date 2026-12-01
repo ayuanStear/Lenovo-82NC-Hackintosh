@@ -3,6 +3,7 @@
 
 import argparse
 import hashlib
+import io
 from pathlib import Path, PurePosixPath
 import shutil
 import stat
@@ -33,26 +34,53 @@ def copy_member(name, install, source, target):
             local = parts[parts.index(destination.name) + 1:]
             path = target.joinpath(*destination.parts, *local)
             path.parent.mkdir(parents=True, exist_ok=True)
-            with source, path.open("xb") as output:
+            with path.open("xb") as output:
                 shutil.copyfileobj(source, output)
-            return
-    source.close()
+            return True
+    return False
+
+
+def unpack_zip(bundle, install, target):
+    nested = []
+    extracted = False
+    for item in bundle.infolist():
+        if item.is_dir() or stat.S_ISLNK(item.external_attr >> 16):
+            continue
+        if item.filename.lower().endswith(".zip"):
+            nested.append(item)
+            continue
+        with bundle.open(item) as source:
+            if copy_member(item.filename, install, source, target):
+                extracted = True
+    if extracted:
+        return True
+    for item in nested:
+        with zipfile.ZipFile(io.BytesIO(bundle.read(item))) as inner:
+            if unpack_zip(inner, install, target):
+                return True
+    return False
 
 
 def unpack(archive, install, target):
     if archive.suffix == ".zip":
         with zipfile.ZipFile(archive) as bundle:
-            for item in bundle.infolist():
-                if not item.is_dir() and not stat.S_ISLNK(item.external_attr >> 16):
-                    copy_member(item.filename, install, bundle.open(item), target)
+            if not unpack_zip(bundle, install, target):
+                raise ValueError(f"Missing {install} in {archive.name}")
     elif archive.suffix == ".tgz":
+        extracted = False
         with tarfile.open(archive, "r:gz") as bundle:
             for item in bundle:
                 if item.isfile():
-                    copy_member(item.name, install, bundle.extractfile(item), target)
+                    with bundle.extractfile(item) as source:
+                        if copy_member(item.name, install, source, target):
+                            extracted = True
+        if not extracted:
+            raise ValueError(f"Missing {install} in {archive.name}")
     else:
         path = target / install[0]
         path.parent.mkdir(parents=True, exist_ok=True)
+        if path.exists():
+            raise ValueError(f"Duplicate install path: {path}")
         shutil.copyfile(archive, path)
 
 
@@ -75,7 +103,8 @@ def complete(cache):
                 print(f"Downloading {name}", flush=True)
                 subprocess.run(
                     ["curl", "--fail", "--location", "--silent", "--show-error",
-                     "--retry", "2", "--max-time", "120", "--output", str(archive), url],
+                     "--retry", "4", "--retry-all-errors", "--retry-delay", "2",
+                     "--max-time", "240", "--output", str(archive), url],
                     check=True,
                 )
             if digest(archive) != checksum:

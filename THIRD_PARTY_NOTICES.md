@@ -13,7 +13,7 @@ The `EFI/OC/Kexts` files that are downloaded by `scripts/complete-efi.py` remain
 | TGLDmic | 0.5.0 | BSD-3-Clause code with the Intel SOF firmware notice in `licenses/TGLDmic-SOF-Intel-LICENSE`. |
 | VoodooI2C family | commit `927797d4fcf5aaf2f4ccddd3daafd93f53d3adbf` | GPL components and upstream notices. The exact binary is downloaded from the pinned Dortania build artifact. |
 | VoodooPS2 | 2.3.7 | APSL notices and component-specific terms apply. The binary is downloaded from the upstream release. |
-| AirportItlwm | 2.4.0 alpha `7204c69` | GPL-2.0 and Intel firmware terms apply. Preserve the upstream firmware license and do not modify the firmware. |
+| AirportItlwm | 2.4.0 PR #44 alpha, merge `59cec91` (`90d4c8e` + `7204c69`) | GPL-2.0 and Intel firmware terms apply. The PR #44 firmware API 77 binary is downloaded through the pinned GitHub Actions artifact proxy, not redistributed in this repository. Preserve the upstream firmware license and do not modify the firmware. |
 | IntelBluetoothFirmware and IntelBTPatcher | 2.4.0 | GPL-3.0 and Intel firmware terms apply. Preserve the upstream firmware license and do not modify the firmware. |
 | BlueToolFixup | 2.7.2 | GPL-2.0 terms apply through BrcmPatchRAM. |
 | PC711Probe | 1.8.1 | PolyForm Noncommercial 1.0.0. Noncommercial use only. The required notice is `Copyright 2026 hrx114514x.` and the complete terms are in `licenses/PC711Probe-LICENSE`. |

@@ -2378,7 +2378,7 @@ index 0000000..fa7db33
 +| VirtualSMC / SMCBatteryManager | 1.3.8 | SMC 模拟与电池状态。[VirtualSMC](https://github.com/acidanthera/VirtualSMC) |
 +| CpuTscSync | 1.1.2 | CPU TSC 同步。[CpuTscSync](https://github.com/acidanthera/CpuTscSync) |
 +| VoodooPS2Controller / Keyboard / Mouse | 2.3.7 | PS/2 输入链。[VoodooPS2](https://github.com/acidanthera/VoodooPS2) |
-+| AirportItlwm | Sequoia 2.4.0 RELEASE alpha `7204c69` | AX201 Wi-Fi。发布包可执行文件与原机 SHA-256 一致。[Sequoia 发布包](https://github.com/laobamac/itlwm/releases/download/v2.4.0-alpha/AirportItlwm-Sequoia-v2.4.0-RELEASE-alpha-7204c69.zip) |
++| AirportItlwm | Sequoia 2.4.0 PR #44 alpha，合并 `59cec91` | AX201 Wi-Fi，固件 `77.563a6e92.0`；由补全脚本取得 GitHub Actions 构建。PR #44 为测试分支，不是稳定版。 |
 +| BrightnessKeys | 1.0.3 | 亮度按键。[BrightnessKeys](https://github.com/acidanthera/BrightnessKeys) |
 +| AppleALC / TGLDmic | 1.9.8 / 0.5.0 | ALC287 音频、Intel 数字麦克风。[AppleALC](https://github.com/acidanthera/AppleALC) · [TGLDmic](https://github.com/labrouss/TGLDmic) |
 +| VoodooI2CServices / VoodooGPIO / VoodooI2C / VoodooInput / VoodooI2CHID | 1 / 1.1 / 2.9.1 / 1.1.7 / 1 | ELAN I²C HID 触控板，使用原版输入栈。[VoodooI2C](https://github.com/VoodooI2C/VoodooI2C) |
@@ -3022,7 +3022,7 @@ index 0000000..d0b1d75
 +f78d6bf95fb403eccdebf3590015606d5ce4ea73bb78c3f1f20f03ce037b4e24  Kexts/VoodooPS2Controller.kext/Contents/MacOS/VoodooPS2Controller
 +b55758219af1b12b1c0e5e116ff1ee65dc5d8484086e5231103c242a5858a1e5  Kexts/VoodooPS2Controller.kext/Contents/PlugIns/VoodooPS2Keyboard.kext/Contents/MacOS/VoodooPS2Keyboard
 +d729d7ba0def0e3c71ded9b4908a1752ac4784c93e631fc7f07fcf7b9fdf89e2  Kexts/VoodooPS2Controller.kext/Contents/PlugIns/VoodooPS2Mouse.kext/Contents/MacOS/VoodooPS2Mouse
-+c3b95b3b8b54f9efbb9362d9dd3c29a354bb45e2dbc50a2ca3ec54f0f94bfc58  Kexts/AirportItlwm.kext/Contents/MacOS/AirportItlwm
++bc35eda5579e83b087285a2e5a1c2b77839f9ce92e3c98f940d4aff259d3d80c  Kexts/AirportItlwm.kext/Contents/MacOS/AirportItlwm
 +74c5cbc2dbeba0aec76f53582c350d7d2b42dc93f23a81884f288805c7add662  Kexts/BrightnessKeys.kext/Contents/MacOS/BrightnessKeys
 +690b96189491b9d6f64aa552da6684714d80ade4ad4ec9027251c3257a2d16e8  Kexts/AppleALC.kext/Contents/MacOS/AppleALC
 +b0d0715dfb49b6ea15208cdfa0f99373e2e62ee4e2a02448462252ef6721b416  Kexts/TGLDmic.kext/Contents/MacOS/TGLDmic
@@ -4086,7 +4086,7 @@ index 0000000..835acd8
 +				<key>BundlePath</key>
 +				<string>AirportItlwm.kext</string>
 +				<key>Comment</key>
-+				<string>Intel AX201 A0F0 native Wi-Fi - Sequoia build 7204c69</string>
++				<string>Intel AX201 A0F0 native Wi-Fi - Sequoia PR44 merge 59cec91 (fw 77)</string>
 +				<key>Enabled</key>
 +				<true/>
 +				<key>ExecutablePath</key>

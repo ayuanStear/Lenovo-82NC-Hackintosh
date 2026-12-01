@@ -9,6 +9,8 @@ Machine-state record updated December 1, 2026. The target is macOS Sequoia 15.8.
 
 > **December 1, 2026 update:** the current EFI now includes `-nopsr` and a WhateverXe build containing Tiger Lake `Wa_1409804808`. After one internal-display off/on cycle, 14 minutes 36 seconds of post-wake observation produced no continuing VBL timeout and no GPU reset. See [PSR / VBL wake fix](docs/psr-vbl-wake-fix.md) for evidence and rollback.
 
+> **December 1, 2026 Wi-Fi update:** the AX201 now uses the AirportItlwm PR #44 CI Release build (`90d4c8e` + `7204c69`, test merge `59cec91`) with firmware `77.563a6e92.0`. Wi-Fi off/on recovered in 10.2 seconds with a 0.502-second association phase; sleep/wake recovered in about five seconds. Auto-Join for a phone hotspot still needs to remain enabled in System Settings. Full cold-boot, throughput and repeated-wake validation remain pending. See [AX201 / AirportItlwm notes](docs/wifi-ax201-sequoia.md).
+
 ## Hardware
 
 | Item | Recorded configuration |
@@ -27,7 +29,7 @@ Machine-state record updated December 1, 2026. The target is macOS Sequoia 15.8.
 
 [Download `Lenovo-82NC-i5-11320H-16GB-PC711-512GB-EFI.zip` from the `82nc-2026.12.01` release page](../../releases/tag/82nc-2026.12.01)
 
-> The existing `82nc-2026.12.01` release asset predates the `-nopsr` validation. Check that its `config.plist` contains `-nopsr` before flashing; the `main` branch already contains the update.
+> The existing `82nc-2026.12.01` release asset predates both the `-nopsr` and AX201 PR #44 Wi-Fi updates and has not been rebuilt. Check that its `config.plist` contains `-nopsr` and the `59cec91` driver comment before flashing; `main` contains both updates, but the release asset may not.
 
 The release ZIP and repository checkout contain only the distributable, verifiable seed files. **The exact target profile is incomplete until the completion script has run.** From either the extracted release directory or the repository root, run:
 
@@ -37,6 +39,8 @@ python3 scripts/complete-efi.py
 ```
 
 [`scripts/complete-efi.py`](scripts/complete-efi.py) retrieves the [`UPSTREAM.tsv`](UPSTREAM.tsv)-pinned OcBinaryData Resources and missing upstream PC711Probe, AirportItlwm, Intel Bluetooth, BlueToolFixup, ECEnabler, VoodooPS2, VoodooI2C, and Dortania `SSDT-PLUG-DRTNIA.aml`. OpenCanopy resources are pinned to [OcBinaryData `640e7e9240938f2529e725351e1e1150dc3569db`](https://github.com/acidanthera/OcBinaryData/tree/640e7e9240938f2529e725351e1e1150dc3569db/Resources) and are fetched by the user rather than redistributed in this repository.
+
+AirportItlwm comes from a PR #44 GitHub Actions artifact. The outer Actions ZIP contains a nested kext ZIP; the completion script recursively unpacks and verifies both the outer SHA-256 and the extracted Mach-O hash. The artifact is proxied through `nightly.link`, which may be temporary or return intermittent 500s. The script retries automatically; alternatively supply a previously downloaded `AirportItlwm-pr44.zip` through `--archives`.
 
 The target input stack requires an upstream [VoodooI2C commit `927797d`](https://github.com/VoodooI2C/VoodooI2C/commit/927797d) build, **not the stable 2.9.1 release**. [`UPSTREAM.tsv`](UPSTREAM.tsv) pins Dortania build-repo's [`VoodooI2C-927797d/release.zip`](https://github.com/dortania/build-repo/releases/download/VoodooI2C-927797d/release.zip), which the completion script retrieves and verifies. Treat the profile as assembled only when this build is present and all post-assembly hashes below pass.
 
@@ -49,7 +53,7 @@ The target input stack requires an upstream [VoodooI2C commit `927797d`](https:/
 | [`Kexts`](EFI/OC/Kexts/) and [`ACPI`](EFI/OC/ACPI/) | The repository seed contains the distributable retained/custom files; the completion script retrieves missing upstream files. WhateverXe is updated to the December 1, 2026 build with `Wa_1409804808` and SHA-256 `79985c10…e725c9`; the S0ixStandby D0 build is unchanged. The 36 recorded items are checked after assembly against [active-files.sha256](active-files.sha256) |
 | [`EFI/OC/config.plist`](EFI/OC/config.plist) | Public sanitized configuration generated from [config.template.plist](config.template.plist). It is not the private configuration containing the original machine identity |
 | System-side TGLDmic package | [`downloads/TGLDmic-0.5.0-Siri-Fix.pkg`](downloads/TGLDmic-0.5.0-Siri-Fix.pkg) is an unsigned, HAL-only package; its source change is in [`patches/tgldmic-halsiri.patch`](patches/tgldmic-halsiri.patch) |
-| Source and verification materials | [ACPI DSL](acpi/), the [WhateverXe patch](patches/whateverxe-0.8.6-lenovo-82nc.patch), the [S0ixStandby patch](patches/s0ixstandby-wifi-d0.patch), [SHA256SUMS.txt](SHA256SUMS.txt), and related licenses |
+| Source and verification materials | [ACPI DSL](acpi/), the [WhateverXe patch](patches/whateverxe-0.8.6-lenovo-82nc.patch), the [S0ixStandby patch](patches/s0ixstandby-wifi-d0.patch), [AX201 / AirportItlwm notes](docs/wifi-ax201-sequoia.md), [SHA256SUMS.txt](SHA256SUMS.txt), and related licenses |
 
 The DEBUG core plus RELEASE OpenCanopy combination preserves the provenance of the files that were found. It is not an upstream, all-RELEASE OpenCore distribution. To convert it to a complete OpenCore RELEASE set, replace `BOOTx64.efi`, `OpenCore.efi`, the OpenCore drivers, and Resources together, rerun `ocvalidate`, and repeat USB boot testing.
 
@@ -120,7 +124,7 @@ The plist specifies the complete load order. Child plugins appear in order withi
 | VirtualSMC / SMCBatteryManager | 1.3.8 | SMC emulation and battery status. [VirtualSMC](https://github.com/acidanthera/VirtualSMC) |
 | CpuTscSync | 1.1.2 | CPU time stamp counter synchronization. [CpuTscSync](https://github.com/acidanthera/CpuTscSync) |
 | VoodooPS2Controller / Keyboard / Mouse | 2.3.7 | PS/2 input chain retrieved by the completion script. [VoodooPS2](https://github.com/acidanthera/VoodooPS2) |
-| AirportItlwm | Sequoia 2.4.0 RELEASE alpha `7204c69` | AX201 Wi-Fi retrieved by the completion script; its original-machine hash can be checked after assembly. [Sequoia release archive](https://github.com/laobamac/itlwm/releases/download/v2.4.0-alpha/AirportItlwm-Sequoia-v2.4.0-RELEASE-alpha-7204c69.zip) |
+| AirportItlwm | Sequoia 2.4.0 PR #44 alpha, merge `59cec91` | AX201 Wi-Fi CI build retrieved by the completion script (`fw: 77.563a6e92.0`); the extracted Mach-O is verified against [active-files.sha256](active-files.sha256). PR #44 is a test branch, not a stable release. [Technical notes](docs/wifi-ax201-sequoia.md) |
 | BrightnessKeys | 1.0.3 | Brightness keys. [BrightnessKeys](https://github.com/acidanthera/BrightnessKeys) |
 | AppleALC / TGLDmic | 1.9.8 / 0.5.0 | ALC287 audio and Intel digital microphone. [AppleALC](https://github.com/acidanthera/AppleALC) · [TGLDmic](https://github.com/labrouss/TGLDmic) |
 | VoodooI2CServices / VoodooGPIO / VoodooI2C / VoodooInput / VoodooI2CHID | Upstream commit `927797d` build | Target ELAN I²C HID touchpad stack, retrieved by the completion script from the manifest-pinned [Dortania build artifact](https://github.com/dortania/build-repo/releases/download/VoodooI2C-927797d/release.zip); it must not be described as or replaced by stable 2.9.1. [VoodooI2C `927797d`](https://github.com/VoodooI2C/VoodooI2C/commit/927797d) |
@@ -188,7 +192,8 @@ Use `iasl` to build the DSL files. The manifest records the original AML hashes.
 | **Original USB EFI: verified** | The user confirmed the internal display and touchpad work. On AC power, the logs recorded one Deep Idle cycle of about 56 seconds with RenderWait enabled, and the user confirmed the display and touchpad worked after wake |
 | **Active EFI: one-pass verification, December 1, 2026** | Completed one internal-display off/on cycle with `-nopsr`. After wake, 14 minutes 36 seconds produced 0 new `Wait for VBL timed out`, 0 new GPU-progress/hardware errors and 0 new `Kernel_*.gpuRestart`. One scanline warning at display-off and one flip warning at wake did not cascade |
 | **Observed** | `WEXTGLRenderWaitReady`, `WEXTGLPanelWakePLLReady`, `TGLS0SleepHookRouted`, `TGLCSB12Routed` and `WEXInputWakeReady` all reported Yes. Both checks read back `0x1090`, so the test cycle did not exercise the corrective write. The Wi-Fi PCI state moved from D3 to D0 |
-| **Loaded, functional testing pending** | The internal audio and microphone devices enumerated. Speaker playback, headphone jack, audio recording and Bluetooth pairing and audio with real devices still need tests. Wi-Fi reconnection latency, throughput and repeated wake also need testing |
+| **Active EFI: Wi-Fi checkpoint verified** | AirportItlwm PR #44 is loaded as `fw: 77.563a6e92.0`. Wi-Fi off/on with an `airportd` reload recovered in 10.2 seconds, with a 0.502-second association phase; sleep/wake recovered in about five seconds. Full cold boot after the final Auto-Join setting, throughput and repeated wake remain to be recorded |
+| **Loaded, functional testing pending** | The internal audio and microphone devices enumerated. Speaker playback, headphone jack, audio recording and Bluetooth pairing and audio with real devices still need tests |
 | **Earlier verification showed gaps** | The AWDL interface was previously absent, leaving AirDrop and related Continuity features unresolved. Earlier SLP_S0 measurements were zero. Actual S0ix residency and sleep power targets remain unverified |
 | **Pending** | Long-term Metal/UI stability after wake, full-system sleep/wake, repeated overnight sleep, battery-only sleep, automatic sleep, lid wake, touchpad as the sole wake source and a real corrective register write after GPU reset. The older build produced GPU resets minutes after the display turned on; the December 1 display-only pass is recorded above |
 | **Pending** | HDMI and external-display reconnection and wake, Thunderbolt/USB4 hot plug, automatic brightness, DRM and prolonged video playback, AirPlay/Handoff/Universal Clipboard, FileVault, full SIP and macOS/Windows boot from the internal EFI with the USB drive removed |
@@ -200,7 +205,9 @@ Focused source tests cover the retained CSB wake path, masked register writes, o
 ```sh
 sysctl -n kern.bootargs
 sysctl -n kern.bootargs | grep -- '-nopsr'
-kmutil showloaded --list-only | grep -E 'WhateverXe|VoodooI2C|S0ixStandby'
+kmutil showloaded --list-only | grep -E 'WhateverXe|VoodooI2C|S0ixStandby|AirportItlwm'
+system_profiler SPAirPortDataType | grep -E 'Firmware Version|Status|Transmit Rate'
+networksetup -listpreferredwirelessnetworks en0
 system_profiler SPDisplaysDataType | grep -E 'Metal Support|Online|Resolution'
 ioreg -l -w0 | grep -E 'WEXTGLRenderWait(Ready|Live)|WEXTGLPanelWakePLLReady|TGLS0SleepHookRouted|TGLCSB12Routed|WEXInputWakeReady|Wi-Fi PCI power state'
 ioreg -l -w0 | grep -E 'TPD0|VoodooI2CHIDDevice|VoodooI2CPrecisionTouchpadHIDEventDriver'
@@ -213,3 +220,4 @@ ls -lt /Library/Logs/DiagnosticReports | grep -E 'gpuRestart|panic' | head
 2. Change one component at a time and keep a bootable USB EFI. Record the power source, wake source, boot device and GPU report timestamps.
 3. To roll back only the PSR experiment, remove `-nopsr` and restore the pre-change `config.plist` while keeping the current kext. Restore the previous full EFI/kext only if the display or input remains abnormal. The prior rollback build is `WhateverXe-0.8.6-PadCfgWake-20261129-165306.kext`; on the original USB drive, `82NC-tools/render-wait-20261129/restore-config.bat` restores the matching plist from Windows.
 4. If the touchpad fails on cold boot, first check `TPD0 → VoodooI2CHID → AppleMultitouchDevice`. An earlier experimental VoodooI2C WakeReset build failed to probe the controller on cold boot.
+5. To roll back Wi-Fi, replace only `AirportItlwm.kext`; do not change ACPI, graphics or unrelated kexts at the same time. If a phone hotspot does not auto-join, first verify Auto-Join under System Settings → Wi-Fi → Details. A temporary CoreWLAN cache change may be restored by iCloud after reboot. See [AX201 / AirportItlwm notes](docs/wifi-ax201-sequoia.md).

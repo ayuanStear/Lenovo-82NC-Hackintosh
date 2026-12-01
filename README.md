@@ -9,6 +9,8 @@
 
 > **2026-12-01 更新：** 当前 EFI 已加入 `-nopsr`，并替换为包含 Tiger Lake `Wa_1409804808` 的 WhateverXe 构建。内屏熄屏/亮屏后连续观察 14 分 36 秒，未再出现 VBL 超时或 GPU 重置。技术细节与回滚步骤见 [PSR / VBL 修复记录](docs/psr-vbl-wake-fix.md)。
 
+> **2026-12-01 Wi-Fi 更新：** AX201 已切换到 AirportItlwm PR #44 的 CI Release 构建（`90d4c8e` + `7204c69`，测试合并 `59cec91`），固件为 `77.563a6e92.0`。Wi-Fi 关闭/开启后 10.2 秒自动恢复，关联阶段 0.502 秒；睡眠唤醒后约 5 秒恢复。手机热点的自动加入还需通过系统设置保持开启。完整冷启动、吞吐和多次唤醒仍待记录。详见 [AX201 / AirportItlwm 修复记录](docs/wifi-ax201-sequoia.md)。
+
 ## 机型和适用范围
 
 | 项目 | 已记录配置 |
@@ -27,7 +29,7 @@
 
 [下载 `82nc-2026.12.01` 发布页中的 `Lenovo-82NC-i5-11320H-16GB-PC711-512GB-EFI.zip`](../../releases/tag/82nc-2026.12.01)
 
-> 现有 `82nc-2026.12.01` 发布资产生成于本次 `-nopsr` 验证之前。下载发布 ZIP 时请先确认其中的 `config.plist` 已包含 `-nopsr`；本仓库 `main` 分支已包含该更新。
+> 现有 `82nc-2026.12.01` 发布资产早于本次 `-nopsr` 与 AX201 PR #44 Wi-Fi 更新，尚未重新打包。下载发布 ZIP 时请先确认其中的 `config.plist` 已包含 `-nopsr` 和 `59cec91` 驱动注释；本仓库 `main` 分支已包含这两项更新，发布资产则不一定。
 
 发布 ZIP 和仓库检出均只包含可合法分发、可核验的种子文件。**精确目标配置在运行补全脚本前是不完整的。** 在解压后的发布目录或仓库根目录执行：
 
@@ -37,6 +39,8 @@ python3 scripts/complete-efi.py
 ```
 
 [`scripts/complete-efi.py`](scripts/complete-efi.py) 会按 [`UPSTREAM.tsv`](UPSTREAM.tsv) 取得固定来源的 OcBinaryData Resources，以及缺失的上游 PC711Probe、AirportItlwm、Intel Bluetooth、BlueToolFixup、ECEnabler、VoodooPS2、VoodooI2C 和 Dortania `SSDT-PLUG-DRTNIA.aml`。OpenCanopy 资源固定到 [OcBinaryData `640e7e9240938f2529e725351e1e1150dc3569db`](https://github.com/acidanthera/OcBinaryData/tree/640e7e9240938f2529e725351e1e1150dc3569db/Resources)，由用户运行脚本取得，不在仓库中重新分发。
+
+AirportItlwm 使用 PR #44 的 GitHub Actions 构建产物。外层 Actions ZIP 内还包含一个 kext ZIP；补全脚本会递归解包并校验固定 SHA-256。该构建产物由 `nightly.link` 代理，存在时效性和偶发 500，脚本已增加重试；也可用 `--archives` 提供已下载的 `AirportItlwm-pr44.zip`。
 
 目标输入栈使用 [VoodooI2C 上游提交 `927797d`](https://github.com/VoodooI2C/VoodooI2C/commit/927797d) 的构建，**不是稳定版 2.9.1**。[`UPSTREAM.tsv`](UPSTREAM.tsv) 固定到 Dortania build-repo 的 [`VoodooI2C-927797d/release.zip`](https://github.com/dortania/build-repo/releases/download/VoodooI2C-927797d/release.zip)，由补全脚本取得并校验。只有补全结果中存在该构建，并且下文的组装后哈希检查全部通过，才可视为组成了此配置档案。
 
@@ -49,7 +53,7 @@ python3 scripts/complete-efi.py
 | [`Kexts`](EFI/OC/Kexts/) 与 [`ACPI`](EFI/OC/ACPI/) | 仓库种子包含可分发的留存/自定义文件；缺失上游文件由补全脚本取得。WhateverXe 已更新为 2026-12-01 构建，包含 `Wa_1409804808` 且 SHA-256 为 `79985c10…e725c9`；S0ixStandby D0 构建保持不变。36 个记录项在组装后按 [active-files.sha256](active-files.sha256) 核对 |
 | [`EFI/OC/config.plist`](EFI/OC/config.plist) | 从 [config.template.plist](config.template.plist) 生成的公开脱敏配置。它不是包含原机身份值的私有配置 |
 | TGLDmic 系统侧包 | [`downloads/TGLDmic-0.5.0-Siri-Fix.pkg`](downloads/TGLDmic-0.5.0-Siri-Fix.pkg) 是未签名、仅安装 HAL 的包；源码变更见 [`patches/tgldmic-halsiri.patch`](patches/tgldmic-halsiri.patch) |
-| 源码与校验材料 | [ACPI DSL](acpi/)、[WhateverXe 补丁](patches/whateverxe-0.8.6-lenovo-82nc.patch)、[S0ixStandby 补丁](patches/s0ixstandby-wifi-d0.patch)、[SHA256SUMS.txt](SHA256SUMS.txt) 与相关许可证 |
+| 源码与校验材料 | [ACPI DSL](acpi/)、[WhateverXe 补丁](patches/whateverxe-0.8.6-lenovo-82nc.patch)、[S0ixStandby 补丁](patches/s0ixstandby-wifi-d0.patch)、[AX201 / AirportItlwm 修复记录](docs/wifi-ax201-sequoia.md)、[SHA256SUMS.txt](SHA256SUMS.txt) 与相关许可证 |
 
 DEBUG 核心和 RELEASE OpenCanopy 的组合用于保留已找到文件的来源，不应被理解为一套上游官方的纯 RELEASE 包。若要改成全套 OpenCore RELEASE，请同时替换 `BOOTx64.efi`、`OpenCore.efi`、OpenCore 驱动与 Resources，重新运行 `ocvalidate`，并重新完成 USB 启动测试。
 
@@ -120,7 +124,7 @@ plutil -lint EFI/OC/config.plist
 | VirtualSMC / SMCBatteryManager | 1.3.8 | SMC 模拟与电池状态。[VirtualSMC](https://github.com/acidanthera/VirtualSMC) |
 | CpuTscSync | 1.1.2 | CPU TSC 同步。[CpuTscSync](https://github.com/acidanthera/CpuTscSync) |
 | VoodooPS2Controller / Keyboard / Mouse | 2.3.7 | PS/2 输入链，由补全脚本取得。[VoodooPS2](https://github.com/acidanthera/VoodooPS2) |
-| AirportItlwm | Sequoia 2.4.0 RELEASE alpha `7204c69` | AX201 Wi-Fi，由补全脚本取得；组装后可用原机 SHA-256 核对。[Sequoia 发布包](https://github.com/laobamac/itlwm/releases/download/v2.4.0-alpha/AirportItlwm-Sequoia-v2.4.0-RELEASE-alpha-7204c69.zip) |
+| AirportItlwm | Sequoia 2.4.0 PR #44 alpha，合并 `59cec91` | AX201 Wi-Fi，由补全脚本取得 GitHub Actions 构建（`fw: 77.563a6e92.0`）；组装后按 [active-files.sha256](active-files.sha256) 核对 Mach-O SHA-256。PR #44 为测试分支，不是稳定版。[修复记录](docs/wifi-ax201-sequoia.md) |
 | BrightnessKeys | 1.0.3 | 亮度按键。[BrightnessKeys](https://github.com/acidanthera/BrightnessKeys) |
 | AppleALC / TGLDmic | 1.9.8 / 0.5.0 | ALC287 音频、Intel 数字麦克风。[AppleALC](https://github.com/acidanthera/AppleALC) · [TGLDmic](https://github.com/labrouss/TGLDmic) |
 | VoodooI2CServices / VoodooGPIO / VoodooI2C / VoodooInput / VoodooI2CHID | 上游提交 `927797d` 构建 | ELAN I²C HID 触控板目标输入栈，由补全脚本从清单固定的 [Dortania 构建制品](https://github.com/dortania/build-repo/releases/download/VoodooI2C-927797d/release.zip)取得；不能写成或替换为稳定版 2.9.1。[VoodooI2C `927797d`](https://github.com/VoodooI2C/VoodooI2C/commit/927797d) |
@@ -188,7 +192,8 @@ ps2kbdonly=1 -allow3d -disablegfxfirmware -igfxdvmt -tgldmic -nodisplaysleepDC6 
 | **原 U 盘 EFI：已验证** | 用户确认触控板和内屏可用。电源日志记录了启用 RenderWait 后一次约 56 秒的插电 Deep Idle。用户确认此次恢复后触控板与内屏正常 |
 | **当前 EFI：2026-12-01 单轮已验证** | 在 `-nopsr` 生效的当前 EFI 上完成一次内屏熄屏/亮屏。亮屏后观察 14 分 36 秒：新增 `Wait for VBL timed out` 0、新增 GPU 进度/硬件错误 0、新增 `Kernel_*.gpuRestart` 0。熄屏与唤醒各出现 1 条扫描线/flip 告警，但未形成连续超时 |
 | **已观测** | `WEXTGLRenderWaitReady`、`WEXTGLPanelWakePLLReady`、`TGLS0SleepHookRouted`、`TGLCSB12Routed` 与 `WEXInputWakeReady` 均为 Yes。两次保护位检查均读回 `0x1090`，此轮没有触发实际补写。Wi-Fi PCI 状态报告 D3 → D0 |
-| **已加载，待功能测试** | 内置音频和麦克风设备可枚举。扬声器播放、耳机插孔、麦克风录音、蓝牙真实设备配对与音频链路，仍需分别测试。Wi-Fi 需补测重连延迟、吞吐及多次唤醒 |
+| **当前 EFI：Wi-Fi 分项已验证** | AirportItlwm PR #44 已加载为 `fw: 77.563a6e92.0`。Wi-Fi 关闭/开启并重载 `airportd` 后 10.2 秒恢复，关联 0.502 秒；睡眠唤醒后约 5 秒恢复。自动加入配置写入后的完整冷启动、吞吐及多轮唤醒仍需记录 |
+| **已加载，待功能测试** | 内置音频和麦克风设备可枚举。扬声器播放、耳机插孔、麦克风录音、蓝牙真实设备配对与音频链路，仍需分别测试 |
 | **未通过此前验证** | AWDL 接口曾缺失，AirDrop 等连续互通功能未建立。以往实测 SLP_S0 为零，真正的 S0ix 驻留和睡眠功耗仍未达到验证目标 |
 | **待验证** | 唤醒后长期 Metal/UI 稳定性、完整整机睡眠唤醒、多轮过夜睡眠、仅电池、自动睡眠、合盖唤醒、触控板作为唯一唤醒源、显卡重置后的实际寄存器补写。旧版曾出现亮屏数分钟后 GPU 重置；2026-12-01 的熄屏/亮屏单轮已通过 |
 | **待验证** | HDMI / 外接屏接入及睡眠恢复、Thunderbolt/USB4 热插拔、自动亮度、DRM 和长视频、AirPlay/Handoff/通用剪贴板、FileVault、恢复完整 SIP、拔掉 U 盘后的内部 EFI macOS/Windows 双启动 |
@@ -200,7 +205,9 @@ ps2kbdonly=1 -allow3d -disablegfxfirmware -igfxdvmt -tgldmic -nodisplaysleepDC6 
 ```sh
 sysctl -n kern.bootargs
 sysctl -n kern.bootargs | grep -- '-nopsr'
-kmutil showloaded --list-only | grep -E 'WhateverXe|VoodooI2C|S0ixStandby'
+kmutil showloaded --list-only | grep -E 'WhateverXe|VoodooI2C|S0ixStandby|AirportItlwm'
+system_profiler SPAirPortDataType | grep -E 'Firmware Version|Status|Transmit Rate'
+networksetup -listpreferredwirelessnetworks en0
 system_profiler SPDisplaysDataType | grep -E 'Metal Support|Online|Resolution'
 ioreg -l -w0 | grep -E 'WEXTGLRenderWait(Ready|Live)|WEXTGLPanelWakePLLReady|TGLS0SleepHookRouted|TGLCSB12Routed|WEXInputWakeReady|Wi-Fi PCI power state'
 ioreg -l -w0 | grep -E 'TPD0|VoodooI2CHIDDevice|VoodooI2CPrecisionTouchpadHIDEventDriver'
@@ -213,3 +220,4 @@ ls -lt /Library/Logs/DiagnosticReports | grep -E 'gpuRestart|panic' | head
 2. 每次只改一个组件，保留一份可启动的 USB EFI。同一测试记录注明供电、唤醒方式、引导盘和 GPU 报告时间。
 3. 如果只需回退 PSR 实验，先删除 `-nopsr` 并恢复写入前的 `config.plist`，保留当前 kext。只有显示或输入仍然异常时，才恢复上一版完整 EFI/kext。旧版回滚检查点是 `WhateverXe-0.8.6-PadCfgWake-20261129-165306.kext`。现有 U 盘的 `82NC-tools/render-wait-20261129/restore-config.bat` 可从 Windows 还原对应 plist。
 4. 触控板冷启动回归时先核对 `TPD0 → VoodooI2CHID → AppleMultitouchDevice`。之前的 WakeReset VoodooI2C 实验包发生过冷启动控制器探测失败。
+5. Wi-Fi 回滚只需替换 `AirportItlwm.kext`，不要同时改 ACPI、显卡或其他 kext。若手机热点不自动加入，先在“系统设置 → Wi-Fi → 详细信息”确认自动加入已开启；只改临时 CoreWLAN 缓存可能在重启后被 iCloud 恢复。详见 [AX201 / AirportItlwm 修复记录](docs/wifi-ax201-sequoia.md)。
