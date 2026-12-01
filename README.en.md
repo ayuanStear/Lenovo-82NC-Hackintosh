@@ -1,28 +1,105 @@
-# Lenovo 82NC · OpenCore Configuration and Maintenance Guide
+# Lenovo 82NC Hackintosh EFI · Core i5-11320H · 16 GB · 512 GB SK hynix PC711
 
 [简体中文](README.md) · English
 
-Hardware snapshot from November 29, 2026. The target is macOS Sequoia 15.8.3 (24H241, Intel x86_64) with OpenCore 1.0.8. The configuration was tested from a USB boot drive on this machine.
+Machine-state record from November 29, 2026. The target is macOS Sequoia 15.8.3 (24H241, Intel x86_64), using `MacBookPro16,2` as the OpenCore SMBIOS. This repository provides bilingual documentation, a sanitized configuration, ACPI source, local patches, and an EFI release seed that must be completed online.
+
+> [!IMPORTANT]
+> The repository EFI is a **reconstruction seed, not a byte-for-byte export of the active boot partition or a complete boot-ready download**. The internal EFI partition could not be mounted during collection, so its exact current directory was unavailable. Run `python3 scripts/complete-efi.py` before the target profile is complete. The assembled result has not been boot-tested as a whole. “Verified” below refers only to the original USB EFI state observed on November 29, 2026; it does not apply to the release ZIP or the script-completed directory.
 
 ## Hardware
 
 | Item | Recorded configuration |
 | --- | --- |
 | Model and BIOS | Lenovo 82NC, FJCN75WW (March 17, 2023) |
-| CPU and memory | Core i5-11320H (Tiger Lake-H35, 4 cores and 8 threads), 16 GB |
+| CPU | Core i5-11320H (Tiger Lake-H35, 4 cores and 8 threads) |
+| Memory | 16 GB |
+| Storage | 512 GB SK hynix PC711 / HFS512GDE9X084N PCIe NVMe SSD |
 | Integrated GPU | Iris Xe 96 EU, PCI `8086:9A49`, revision `03`, with Metal 2 |
 | Internal display | eDP, 2880 × 1800, scaled to 1440 × 900 at 90 Hz |
 | Keyboard and touchpad | PS/2 keyboard. ELAN I²C HID touchpad at `\_SB.PC00.I2C1.TPD0`, address `0x15` |
 | Wireless and audio | Intel AX201, Realtek ALC287, Intel digital microphone |
-| OpenCore SMBIOS model | `MacBookPro16,2` |
+| OpenCore SMBIOS model | `MacBookPro16,2` (spoofed identity, not the physical model) |
 
-## Rebuild the USB EFI
+## Download and complete the EFI
 
-1. Use a Lenovo 82NC with the matching BIOS. Assemble a spare USB boot drive with OpenCore **1.0.8 RELEASE**, including `BOOTx64.efi`, `OpenCore.efi`, `OpenRuntime.efi`, `OpenCanopy.efi` and matching `Resources`. Keep `ocvalidate` available and use the `OpenHfsPlus.efi` build listed in the file manifest. [OpenCorePkg](https://github.com/acidanthera/OpenCorePkg) · [OcBinaryData](https://github.com/acidanthera/OcBinaryData)
-2. Copy `config.template.plist` to `EFI/OC/config.plist`. Generate a machine-specific `MLB`, `SystemSerialNumber`, `SystemUUID` and six-byte `ROM`. The template preserves the active ACPI match bytes, load order, kernel version ranges, device properties, quirks and boot arguments. [Configuration template](config.template.plist)
-3. Place the kexts below in `EFI/OC/Kexts` and keep the order and `BundlePath` values from the template. Entries under `Contents/PlugIns` come from their parent bundle. Install the matching AML files under `EFI/OC/ACPI`. [ACPI source](acpi/) · [Original file hashes](active-files.sha256)
-4. Install **WhateverXe-Graphics 0.4.5** in the target Sequoia installation. It supplies the system-side TGL graphics drivers and AppleIntelTGLCompat. Build the OpenCore-injected WhateverXe kext using the instructions below. [WhateverXe-Graphics 0.4.5](https://github.com/b00t0x/WhateverXe-Graphics/releases/tag/v0.4.5)
-5. Run `ocvalidate EFI/OC/config.plist`, boot from the spare USB drive and check the internal display, touchpad, Metal and sleep/wake. Check Windows through the firmware's Windows Boot Manager entry. After deploying to the internal EFI, test both systems with the USB drive removed.
+[Download `Lenovo-82NC-i5-11320H-16GB-PC711-512GB-EFI.zip` from the `82nc-2026.12.01` release page](../../releases/tag/82nc-2026.12.01)
+
+The release ZIP and repository checkout contain only the distributable, verifiable seed files. **The exact target profile is incomplete until the completion script has run.** From either the extracted release directory or the repository root, run:
+
+```sh
+shasum -a 256 -c SHA256SUMS.txt
+python3 scripts/complete-efi.py
+```
+
+[`scripts/complete-efi.py`](scripts/complete-efi.py) retrieves the [`UPSTREAM.tsv`](UPSTREAM.tsv)-pinned OcBinaryData Resources and missing upstream PC711Probe, AirportItlwm, Intel Bluetooth, BlueToolFixup, ECEnabler, VoodooPS2, VoodooI2C, and Dortania `SSDT-PLUG-DRTNIA.aml`. OpenCanopy resources are pinned to [OcBinaryData `640e7e9240938f2529e725351e1e1150dc3569db`](https://github.com/acidanthera/OcBinaryData/tree/640e7e9240938f2529e725351e1e1150dc3569db/Resources) and are fetched by the user rather than redistributed in this repository.
+
+The target input stack requires an upstream [VoodooI2C commit `927797d`](https://github.com/VoodooI2C/VoodooI2C/commit/927797d) build, **not the stable 2.9.1 release**. [`UPSTREAM.tsv`](UPSTREAM.tsv) pins Dortania build-repo's [`VoodooI2C-927797d/release.zip`](https://github.com/dortania/build-repo/releases/download/VoodooI2C-927797d/release.zip), which the completion script retrieves and verifies. Treat the profile as assembled only when this build is present and all post-assembly hashes below pass.
+
+## Repository EFI contents and provenance
+
+| Content | Source and verification boundary |
+| --- | --- |
+| [`EFI/BOOT/BOOTx64.efi`](EFI/BOOT/BOOTx64.efi), [`EFI/OC/OpenCore.efi`](EFI/OC/OpenCore.efi), and [`OpenRuntime.efi`](EFI/OC/Drivers/OpenRuntime.efi) | Recovered from an earlier EFI staging copy from this machine. Their embedded build markers identify an OpenCore 1.0.8 **DEBUG** core, not a RELEASE core |
+| [`OpenCanopy.efi`](EFI/OC/Drivers/OpenCanopy.efi) and Resources | OpenCanopy is from the OpenCore 1.0.8 **RELEASE** archive; Resources are downloaded by the completion script from the pinned OcBinaryData commit above. The exact OpenCanopy/Resources from the active boot partition could not be read |
+| [`Kexts`](EFI/OC/Kexts/) and [`ACPI`](EFI/OC/ACPI/) | The repository seed contains the distributable retained/custom files; the completion script retrieves missing upstream files. The final WhateverXe RenderWait and S0ixStandby D0 builds are part of the archive, and the 36 originally recorded items are checked after assembly against [active-files.sha256](active-files.sha256) |
+| [`EFI/OC/config.plist`](EFI/OC/config.plist) | Public sanitized configuration generated from [config.template.plist](config.template.plist). It is not the private configuration containing the original machine identity |
+| System-side TGLDmic package | [`downloads/TGLDmic-0.5.0-Siri-Fix.pkg`](downloads/TGLDmic-0.5.0-Siri-Fix.pkg) is an unsigned, HAL-only package; its source change is in [`patches/tgldmic-halsiri.patch`](patches/tgldmic-halsiri.patch) |
+| Source and verification materials | [ACPI DSL](acpi/), the [WhateverXe patch](patches/whateverxe-0.8.6-lenovo-82nc.patch), the [S0ixStandby patch](patches/s0ixstandby-wifi-d0.patch), [SHA256SUMS.txt](SHA256SUMS.txt), and related licenses |
+
+The DEBUG core plus RELEASE OpenCanopy combination preserves the provenance of the files that were found. It is not an upstream, all-RELEASE OpenCore distribution. To convert it to a complete OpenCore RELEASE set, replace `BOOTx64.efi`, `OpenCore.efi`, the OpenCore drivers, and Resources together, rerun `ocvalidate`, and repeat USB boot testing.
+
+## Generate a unique SMBIOS before use
+
+The public configuration omits the original machine's `MLB`, `SystemSerialNumber`, `SystemUUID`, and `ROM`. Before the first boot, generate a **unique** identity for your own computer and enter it in `EFI/OC/config.plist`:
+
+1. Keep `SystemProductName=MacBookPro16,2`. Use OpenCorePkg's `macserial`, GenSMBIOS, or another trusted tool to generate a matching `MLB` and `SystemSerialNumber`.
+2. Generate a new `SystemUUID` and use a unique six-byte value for `ROM`. Never copy values belonging to this repository's maintainer or another computer.
+3. Run `ocvalidate` again after editing. Never commit a populated private `config.plist`, NVRAM export, or system log to a public repository.
+
+Blank or zero identity values are safe for distribution but are not a shared identity that multiple users should run in daily use.
+
+## System-side macOS prerequisites not bundled in the EFI
+
+Copying the EFI alone does not reproduce the current Iris Xe acceleration or digital-microphone environment. The target macOS installation also requires:
+
+1. [WhateverXe-Graphics 0.4.5](https://github.com/b00t0x/WhateverXe-Graphics/releases/tag/v0.4.5), which installs the system-side TGL graphics drivers, `AppleIntelTGLCompat`, and related GPU bundles.
+2. TGLDmic. In addition to the EFI kext, the system-side HAL audio driver is required. The bundled [`TGLDmic-0.5.0-Siri-Fix.pkg`](downloads/TGLDmic-0.5.0-Siri-Fix.pkg) is an **unsigned, HAL-only** installer that restarts CoreAudio; it does not replace the TGLDmic kext in the EFI. Verify it against [SHA256SUMS.txt](SHA256SUMS.txt) and review the [HAL/Siri patch](patches/tgldmic-halsiri.patch) and [TGLDmic upstream](https://github.com/labrouss/TGLDmic) before installation.
+
+This repository does not redistribute the proprietary Apple TGL binaries that WhateverXe-Graphics installs under `/Library/Extensions`, `/Library/GPUBundles`, and related locations. Obtain them through the upstream project and follow its instructions for SIP, Authenticated Root, and cache updates. Without those system-side components, the WhateverXe and TGLDmic entries in the EFI cannot provide the same functionality by themselves.
+
+These commands show the package receipts used on the recorded machine. Package identifiers or versions may change upstream, so also consult the matching release notes:
+
+```sh
+pkgutil --pkg-info org.b00t0x.WhateverXe.Common
+pkgutil --pkg-info org.b00t0x.WhateverXe.Sequoia
+pkgutil --pkg-info com.labrouss.TGLDmic.driver.pkg
+```
+
+## Verify the release seed and assembled profile
+
+`SHA256SUMS.txt` covers only the **pre-assembly files actually distributed** through GitHub and the release ZIP. Verify it first and then run the completion script. The 36 originally recorded enabled-file hashes can only be checked after assembly:
+
+```sh
+shasum -a 256 -c SHA256SUMS.txt
+python3 scripts/complete-efi.py
+plutil -lint EFI/OC/config.plist
+(
+  cd EFI/OC
+  shasum -a 256 -c ../../active-files.sha256
+)
+/path/to/OpenCore-1.0.8/Utilities/ocvalidate/ocvalidate EFI/OC/config.plist
+```
+
+`active-files.sha256` is not a complete release-ZIP manifest and cannot be used before assembly; it covers only the 36 items recorded from the original active profile. Because every user must add a unique SMBIOS, a modified `config.plist` is not expected to retain its distribution hash. Passing both hash sets and the structural checks establishes provenance, integrity, and configuration validity; it does not prove that the script-completed reconstruction is safe to boot on your machine.
+
+## Use or manually rebuild the USB EFI
+
+1. Use a Lenovo 82NC with the matching BIOS. Download the release ZIP or check out the repository, verify `SHA256SUMS.txt`, and run `python3 scripts/complete-efi.py`; do not copy the incomplete [EFI seed](EFI/) to a boot drive. To rebuild a pure RELEASE setup from [OpenCorePkg](https://github.com/acidanthera/OpenCorePkg), use matching versions of `BOOTx64.efi`, `OpenCore.efi`, `OpenRuntime.efi`, `OpenCanopy.efi`, and Resources as one set rather than replacing only one core file.
+2. Generate the unique SMBIOS described above. The template preserves the active ACPI match bytes, load order, kernel version ranges, device properties, quirks, and boot arguments while removing machine identity values.
+3. Keep the plist's `BundlePath` values and load order. Entries under `Contents/PlugIns` come from their parent bundles; AML files belong in `EFI/OC/ACPI`. Use the [ACPI source](acpi/) and [enabled-file hashes](active-files.sha256) for comparison.
+4. Confirm that the completed result contains the target `927797d` VoodooI2C build, complete the system-side prerequisites above, and run the 36 post-assembly hashes, `plutil`, and `ocvalidate` checks.
+5. Perform the first boot only from a spare USB drive. Check cold boot, the internal display, touchpad, Metal, audio, and sleep/wake in order. Test Windows through its existing firmware Windows Boot Manager entry. Do not overwrite your only bootable internal EFI until the USB setup is stable; after deployment, separately test both operating systems with the USB drive removed.
 
 The template uses `SecureBootModel=Disabled` and a custom `csr-active-config` for this WhateverXe-Graphics setup. The tested system had relaxed kext-signing and filesystem protections.
 
@@ -35,16 +112,16 @@ The plist specifies the complete load order. Child plugins appear in order withi
 | Lilu | 1.7.2 | Patch framework. [Lilu](https://github.com/acidanthera/Lilu) |
 | AMFIAnchor / AMFIAnchorInjector | 0.1.2 / 1.0.0 | Loading components required by the WhateverXe-Graphics setup. [AMFIAnchor](https://github.com/b00t0x/AMFIAnchor) |
 | WhateverXe | 0.8.6, 82NC RenderWait build | Iris Xe acceleration, internal display and input wake. The EFI bundle is named `WhateverXe-0.8.6-RenderWait-20261129.kext` |
-| PC711Probe | 1.8.1 | Supports the SK hynix PC711 SSD in this configuration. The release executable matches the original SHA-256. [PC711Probe v1.8.1](https://github.com/hrx114514x/PC711Probe/releases/tag/v1.8.1) |
+| PC711Probe | 1.8.1 | Supports the SK hynix PC711 SSD and is retrieved by the completion script; its original-machine hash can be checked after assembly. [PC711Probe v1.8.1](https://github.com/hrx114514x/PC711Probe/releases/tag/v1.8.1) |
 | VirtualSMC / SMCBatteryManager | 1.3.8 | SMC emulation and battery status. [VirtualSMC](https://github.com/acidanthera/VirtualSMC) |
 | CpuTscSync | 1.1.2 | CPU time stamp counter synchronization. [CpuTscSync](https://github.com/acidanthera/CpuTscSync) |
-| VoodooPS2Controller / Keyboard / Mouse | 2.3.7 | PS/2 input chain. [VoodooPS2](https://github.com/acidanthera/VoodooPS2) |
-| AirportItlwm | Sequoia 2.4.0 RELEASE alpha `7204c69` | AX201 Wi-Fi. The release executable matches the original SHA-256. [Sequoia release archive](https://github.com/laobamac/itlwm/releases/download/v2.4.0-alpha/AirportItlwm-Sequoia-v2.4.0-RELEASE-alpha-7204c69.zip) |
+| VoodooPS2Controller / Keyboard / Mouse | 2.3.7 | PS/2 input chain retrieved by the completion script. [VoodooPS2](https://github.com/acidanthera/VoodooPS2) |
+| AirportItlwm | Sequoia 2.4.0 RELEASE alpha `7204c69` | AX201 Wi-Fi retrieved by the completion script; its original-machine hash can be checked after assembly. [Sequoia release archive](https://github.com/laobamac/itlwm/releases/download/v2.4.0-alpha/AirportItlwm-Sequoia-v2.4.0-RELEASE-alpha-7204c69.zip) |
 | BrightnessKeys | 1.0.3 | Brightness keys. [BrightnessKeys](https://github.com/acidanthera/BrightnessKeys) |
 | AppleALC / TGLDmic | 1.9.8 / 0.5.0 | ALC287 audio and Intel digital microphone. [AppleALC](https://github.com/acidanthera/AppleALC) · [TGLDmic](https://github.com/labrouss/TGLDmic) |
-| VoodooI2CServices / VoodooGPIO / VoodooI2C / VoodooInput / VoodooI2CHID | 1 / 1.1 / 2.9.1 / 1.1.7 / 1 | Upstream input stack for the ELAN I²C HID touchpad. [VoodooI2C](https://github.com/VoodooI2C/VoodooI2C) |
-| ECEnabler | 1.0.6 | EC data access for battery reporting. [ECEnabler](https://github.com/1Revenger1/ECEnabler) |
-| IntelBluetoothFirmware / IntelBTPatcher / BlueToolFixup | 2.4.0 / 2.4.0 / 2.7.2 | Bluetooth components for the AX201. [IntelBluetoothFirmware](https://github.com/OpenIntelWireless/IntelBluetoothFirmware) · [BrcmPatchRAM](https://github.com/acidanthera/BrcmPatchRAM) |
+| VoodooI2CServices / VoodooGPIO / VoodooI2C / VoodooInput / VoodooI2CHID | Upstream commit `927797d` build | Target ELAN I²C HID touchpad stack, retrieved by the completion script from the manifest-pinned [Dortania build artifact](https://github.com/dortania/build-repo/releases/download/VoodooI2C-927797d/release.zip); it must not be described as or replaced by stable 2.9.1. [VoodooI2C `927797d`](https://github.com/VoodooI2C/VoodooI2C/commit/927797d) |
+| ECEnabler | 1.0.6 | EC data access for battery reporting, retrieved by the completion script. [ECEnabler](https://github.com/1Revenger1/ECEnabler) |
+| IntelBluetoothFirmware / IntelBTPatcher / BlueToolFixup | 2.4.0 / 2.4.0 / 2.7.2 | AX201 Bluetooth components retrieved by the completion script. [IntelBluetoothFirmware](https://github.com/OpenIntelWireless/IntelBluetoothFirmware) · [BrcmPatchRAM](https://github.com/acidanthera/BrcmPatchRAM) |
 | S0ixStandby | 0.5.20, local D0 patch | Deep Idle and Wi-Fi PCI power-state recovery. [S0ixStandby](https://github.com/labrouss/S0ixStandby) |
 
 ### Build the patched kexts
@@ -101,15 +178,16 @@ Use `iasl` to build the DSL files. The manifest records the original AML hashes.
 
 | Status | Function and evidence |
 | --- | --- |
-| **Verified** | USB boot, expected WhateverXe UUID and boot arguments, 2880 × 1800 internal display at 90 Hz, and Metal 2 reported by macOS |
-| **Verified** | The user confirmed the internal display and touchpad work. On AC power, the logs recorded one Deep Idle cycle of about 56 seconds with RenderWait enabled, and the user confirmed the display and touchpad worked after wake |
+| **Release seed/script-completed profile: not boot-tested** | The exact active EFI was unavailable. The release seed must first run the completion script and obtain the target `927797d` VoodooI2C build. Even if every hash passes, the completed combination does not inherit the November 29, 2026 original USB EFI boot-validation result |
+| **Original USB EFI: verified** | USB boot, expected WhateverXe UUID and boot arguments, 2880 × 1800 internal display at 90 Hz, and Metal 2 reported by macOS |
+| **Original USB EFI: verified** | The user confirmed the internal display and touchpad work. On AC power, the logs recorded one Deep Idle cycle of about 56 seconds with RenderWait enabled, and the user confirmed the display and touchpad worked after wake |
 | **Observed** | `WEXTGLRenderWaitReady`, `WEXTGLPanelWakePLLReady`, `TGLS0SleepHookRouted`, `TGLCSB12Routed` and `WEXInputWakeReady` all reported Yes. Both checks read back `0x1090`, so the test cycle did not exercise the corrective write. The Wi-Fi PCI state moved from D3 to D0 |
 | **Loaded, functional testing pending** | The internal audio and microphone devices enumerated. Speaker playback, headphone jack, audio recording and Bluetooth pairing and audio with real devices still need tests. Wi-Fi reconnection latency, throughput and repeated wake also need testing |
 | **Earlier verification showed gaps** | The AWDL interface was previously absent, leaving AirDrop and related Continuity features unresolved. Earlier SLP_S0 measurements were zero. Actual S0ix residency and sleep power targets remain unverified |
 | **Pending** | Long-term Metal and UI stability after wake, a separate display-only sleep/wake cycle on this build, repeated overnight sleep, battery-only sleep, automatic sleep, lid wake, touchpad as the sole wake source and a real corrective register write after GPU reset. The older build produced GPU resets minutes after the display turned on |
 | **Pending** | HDMI and external-display reconnection and wake, Thunderbolt/USB4 hot plug, automatic brightness, DRM and prolonged video playback, AirPlay/Handoff/Universal Clipboard, FileVault, full SIP and macOS/Windows boot from the internal EFI with the USB drive removed |
 
-Focused source tests cover the retained CSB wake path, masked register writes, owner validation, invalid readback and existing ForceWake balance. Some Apple driver replay tests require specific original Mach-O inputs. The EFI template passes OpenCore 1.0.8 `ocvalidate`.
+Focused source tests cover the retained CSB wake path, masked register writes, owner validation, invalid readback and existing ForceWake balance. Some Apple driver replay tests require specific original Mach-O inputs. [config.template.plist](config.template.plist) passes OpenCore 1.0.8 `ocvalidate`; this structural check does not mean that the repository reconstruction has completed a real boot test.
 
 ## Agent checks and rollback
 

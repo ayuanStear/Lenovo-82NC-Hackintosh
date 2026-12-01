@@ -1,28 +1,105 @@
-# Lenovo 82NC · OpenCore 配置与维护手册
+# Lenovo 82NC Hackintosh EFI · Core i5-11320H · 16 GB · 512 GB SK hynix PC711
 
 中文 · [English](README.en.md)
 
-2026-11-29 实机快照。目标系统为 macOS Sequoia 15.8.3（24H241，Intel x86_64）与 OpenCore 1.0.8。本机从 U 盘启动验证。
+2026-11-29 实机状态记录。目标系统为 macOS Sequoia 15.8.3（24H241，Intel x86_64），OpenCore SMBIOS 为 `MacBookPro16,2`。本仓库提供双语说明、脱敏配置、ACPI 源码、自定义补丁，以及一个需要联网补全的 EFI 发布种子。
+
+> [!IMPORTANT]
+> 仓库内的 EFI 是**重建种子，不是从当前启动分区逐字节导出的镜像，也不是下载后即可直接启动的完整包**。检查时内部 EFI 分区无法挂载，因此无法取得正在使用的精确目录。必须先运行 `python3 scripts/complete-efi.py` 补齐上游文件；补全后的组合也尚未做过启动测试。下文“已验证”只描述 2026-11-29 原 U 盘 EFI 的实机状态，不能套用到发布 ZIP 或脚本补全后的目录。
 
 ## 机型和适用范围
 
 | 项目 | 已记录配置 |
 | --- | --- |
 | 机器 / BIOS | Lenovo 82NC，FJCN75WW（2023-03-17） |
-| CPU / 内存 | Core i5-11320H（Tiger Lake-H35，4 核 8 线程），16 GB |
+| CPU | Core i5-11320H（Tiger Lake-H35，4 核 8 线程） |
+| 内存 | 16 GB |
+| 硬盘 | 512 GB SK hynix PC711 / HFS512GDE9X084N，PCIe NVMe |
 | 核显 | Iris Xe 96 EU，PCI `8086:9A49`，revision `03`，本机启用 Metal 2 |
 | 内屏 | eDP，2880 × 1800，UI 缩放 1440 × 900 @ 90 Hz |
 | 键盘 / 触控板 | PS/2 键盘。ELAN I²C HID 触控板，`\_SB.PC00.I2C1.TPD0`，地址 `0x15` |
 | 无线 / 音频 | Intel AX201，Realtek ALC287，Intel 数字麦克风 |
-| OpenCore SMBIOS 类型 | `MacBookPro16,2` |
+| OpenCore SMBIOS 类型 | `MacBookPro16,2`（仿冒标识，不是物理机型） |
 
-## 重建顺序
+## 下载与补全 EFI
 
-1. 使用对应 BIOS 的 Lenovo 82NC。准备 OpenCore **1.0.8 RELEASE** 的 `BOOTx64.efi`、`OpenCore.efi`、`OpenRuntime.efi`、`OpenCanopy.efi`、匹配的 `Resources` 和 `ocvalidate`，放入备用 U 盘。`OpenHfsPlus.efi` 使用同一份存档中的驱动。参见 [OpenCorePkg](https://github.com/acidanthera/OpenCorePkg) 和 [OcBinaryData](https://github.com/acidanthera/OcBinaryData)。
-2. 将 [config.template.plist](config.template.plist) 复制为 `EFI/OC/config.plist`。为本机生成 `MLB`、`SystemSerialNumber`、`SystemUUID` 和 6 字节 `ROM`。模板保留了有效的 ACPI 原始匹配字节、驱动顺序、内核版本范围、设备属性、Quirks 与活跃引导参数。它已经筛去历史禁用项目和机器身份值。
-3. 将下表中的 kext 置于 `EFI/OC/Kexts`，保持模板的 `BundlePath` 和顺序。带 `Contents/PlugIns` 的条目来自父 bundle。将对应机型的 AML 放入 `EFI/OC/ACPI`。本目录提供 [ACPI 源码](acpi/) 和 [原机文件哈希](active-files.sha256)。
-4. 在目标 **Sequoia** 安装 WhateverXe-Graphics **0.4.5**，并保留它安装的系统侧 TGL 加速驱动与 AppleIntelTGLCompat。源码分支提供 OpenCore 注入的 WhateverXe。参见 [WhateverXe-Graphics 0.4.5](https://github.com/b00t0x/WhateverXe-Graphics/releases/tag/v0.4.5)。
-5. 使用 `ocvalidate EFI/OC/config.plist`。从备用 U 盘启动，按下文依次验证冷启动、内屏、触控板、Metal 和睡眠唤醒。Windows 双启动优先通过固件已有的 Windows Boot Manager 项验证。把 U 盘方案部署到内部 EFI 后，需要单独做拔掉 U 盘的启动测试。
+[下载 `82nc-2026.12.01` 发布页中的 `Lenovo-82NC-i5-11320H-16GB-PC711-512GB-EFI.zip`](../../releases/tag/82nc-2026.12.01)
+
+发布 ZIP 和仓库检出均只包含可合法分发、可核验的种子文件。**精确目标配置在运行补全脚本前是不完整的。** 在解压后的发布目录或仓库根目录执行：
+
+```sh
+shasum -a 256 -c SHA256SUMS.txt
+python3 scripts/complete-efi.py
+```
+
+[`scripts/complete-efi.py`](scripts/complete-efi.py) 会按 [`UPSTREAM.tsv`](UPSTREAM.tsv) 取得固定来源的 OcBinaryData Resources，以及缺失的上游 PC711Probe、AirportItlwm、Intel Bluetooth、BlueToolFixup、ECEnabler、VoodooPS2、VoodooI2C 和 Dortania `SSDT-PLUG-DRTNIA.aml`。OpenCanopy 资源固定到 [OcBinaryData `640e7e9240938f2529e725351e1e1150dc3569db`](https://github.com/acidanthera/OcBinaryData/tree/640e7e9240938f2529e725351e1e1150dc3569db/Resources)，由用户运行脚本取得，不在仓库中重新分发。
+
+目标输入栈使用 [VoodooI2C 上游提交 `927797d`](https://github.com/VoodooI2C/VoodooI2C/commit/927797d) 的构建，**不是稳定版 2.9.1**。[`UPSTREAM.tsv`](UPSTREAM.tsv) 固定到 Dortania build-repo 的 [`VoodooI2C-927797d/release.zip`](https://github.com/dortania/build-repo/releases/download/VoodooI2C-927797d/release.zip)，由补全脚本取得并校验。只有补全结果中存在该构建，并且下文的组装后哈希检查全部通过，才可视为组成了此配置档案。
+
+## 仓库 EFI 的内容与来源
+
+| 内容 | 来源与验证边界 |
+| --- | --- |
+| [`EFI/BOOT/BOOTx64.efi`](EFI/BOOT/BOOTx64.efi)、[`EFI/OC/OpenCore.efi`](EFI/OC/OpenCore.efi)、[`OpenRuntime.efi`](EFI/OC/Drivers/OpenRuntime.efi) | 来自本机先前保存的 EFI staging。文件中的构建标识为 OpenCore 1.0.8 **DEBUG** 核心，而不是 RELEASE 核心 |
+| [`OpenCanopy.efi`](EFI/OC/Drivers/OpenCanopy.efi) 与 Resources | OpenCanopy 来自 OpenCore 1.0.8 **RELEASE**；Resources 由补全脚本从上方固定的 OcBinaryData 提交下载。当前启动分区的精确 OpenCanopy/Resources 无法读取 |
+| [`Kexts`](EFI/OC/Kexts/) 与 [`ACPI`](EFI/OC/ACPI/) | 仓库种子包含可分发的留存/自定义文件；缺失上游文件由补全脚本取得。最终 WhateverXe RenderWait 与 S0ixStandby D0 构建包含在档案中，36 个原机记录项在组装后按 [active-files.sha256](active-files.sha256) 核对 |
+| [`EFI/OC/config.plist`](EFI/OC/config.plist) | 从 [config.template.plist](config.template.plist) 生成的公开脱敏配置。它不是包含原机身份值的私有配置 |
+| TGLDmic 系统侧包 | [`downloads/TGLDmic-0.5.0-Siri-Fix.pkg`](downloads/TGLDmic-0.5.0-Siri-Fix.pkg) 是未签名、仅安装 HAL 的包；源码变更见 [`patches/tgldmic-halsiri.patch`](patches/tgldmic-halsiri.patch) |
+| 源码与校验材料 | [ACPI DSL](acpi/)、[WhateverXe 补丁](patches/whateverxe-0.8.6-lenovo-82nc.patch)、[S0ixStandby 补丁](patches/s0ixstandby-wifi-d0.patch)、[SHA256SUMS.txt](SHA256SUMS.txt) 与相关许可证 |
+
+DEBUG 核心和 RELEASE OpenCanopy 的组合用于保留已找到文件的来源，不应被理解为一套上游官方的纯 RELEASE 包。若要改成全套 OpenCore RELEASE，请同时替换 `BOOTx64.efi`、`OpenCore.efi`、OpenCore 驱动与 Resources，重新运行 `ocvalidate`，并重新完成 USB 启动测试。
+
+## 使用前必须生成自己的 SMBIOS
+
+公开配置已删除原机的 `MLB`、`SystemSerialNumber`、`SystemUUID` 和 `ROM`。首次启动前必须为自己的电脑生成一组**唯一**身份值，并写入 `EFI/OC/config.plist`：
+
+1. 保留 `SystemProductName=MacBookPro16,2`，使用 OpenCorePkg 的 `macserial`、GenSMBIOS 或其他可信工具生成匹配的 `MLB` 与 `SystemSerialNumber`。
+2. 生成新的 `SystemUUID`，并为 `ROM` 使用本机唯一的 6 字节值。不要复制本仓库维护者或其他机器的值。
+3. 填写后再次运行 `ocvalidate`。不要将已填写身份值的 `config.plist`、NVRAM 导出或系统日志提交到公开仓库。
+
+空白/零值模板仅用于分发，不能作为多人共用身份直接投入日常使用。
+
+## macOS 系统侧前置条件（EFI 不包含）
+
+只复制 EFI 不能复现当前的 Iris Xe 加速和数字麦克风环境。目标 macOS 还需要单独安装：
+
+1. [WhateverXe-Graphics 0.4.5](https://github.com/b00t0x/WhateverXe-Graphics/releases/tag/v0.4.5)：安装系统侧 TGL 图形驱动、`AppleIntelTGLCompat` 和相关 GPU bundles。
+2. TGLDmic：除 EFI 中的 kext 外，还需要系统侧 HAL 音频驱动。本项目提供的 [`TGLDmic-0.5.0-Siri-Fix.pkg`](downloads/TGLDmic-0.5.0-Siri-Fix.pkg) 为**未签名、仅 HAL** 的安装包，安装时会重启 CoreAudio；它不会替代 EFI 中的 TGLDmic kext。安装前先用 [SHA256SUMS.txt](SHA256SUMS.txt) 核对，并审阅 [HAL/Siri 补丁](patches/tgldmic-halsiri.patch) 与 [TGLDmic 上游](https://github.com/labrouss/TGLDmic)。
+
+WhateverXe-Graphics 安装到 `/Library/Extensions`、`/Library/GPUBundles` 等位置的 Apple TGL 专有二进制不在本仓库重新分发。请从上游项目获取，并按其说明处理 SIP、Authenticated Root 和缓存更新。缺少这些系统侧组件时，EFI 中的 WhateverXe/TGLDmic 条目本身不足以提供相同功能。
+
+可用以下命令检查本机曾使用的安装包记录；包名或版本随上游更新时应以对应发布说明为准：
+
+```sh
+pkgutil --pkg-info org.b00t0x.WhateverXe.Common
+pkgutil --pkg-info org.b00t0x.WhateverXe.Sequoia
+pkgutil --pkg-info com.labrouss.TGLDmic.driver.pkg
+```
+
+## 发布种子与组装后校验
+
+`SHA256SUMS.txt` 只校验 GitHub/发布 ZIP **实际分发的组装前文件**。先核对它，再运行补全脚本；只有补全之后，`active-files.sha256` 才能检查原机记录的 36 个启用文件：
+
+```sh
+shasum -a 256 -c SHA256SUMS.txt
+python3 scripts/complete-efi.py
+plutil -lint EFI/OC/config.plist
+(
+  cd EFI/OC
+  shasum -a 256 -c ../../active-files.sha256
+)
+/path/to/OpenCore-1.0.8/Utilities/ocvalidate/ocvalidate EFI/OC/config.plist
+```
+
+`active-files.sha256` 不是发布 ZIP 的完整文件清单，也不能在组装前使用；它只对应原机记录的 36 个启用文件。`config.plist` 因必须由每位用户填写唯一 SMBIOS，不应期待在修改后仍与发布时哈希相同。两套哈希和结构校验全部成功，也只证明文件来源、完整性与配置结构，不等于补全后的重建包已在你的机器上安全启动。
+
+## 使用与手动重建顺序
+
+1. 使用对应 BIOS 的 Lenovo 82NC。下载发布 ZIP 或检出仓库，先验证 `SHA256SUMS.txt`，再运行 `python3 scripts/complete-efi.py`；不要把未补全的 [EFI](EFI/) 复制到启动盘。若选择从 [OpenCorePkg](https://github.com/acidanthera/OpenCorePkg) 手动改为纯 RELEASE，应成套使用同一版本的 `BOOTx64.efi`、`OpenCore.efi`、`OpenRuntime.efi`、`OpenCanopy.efi` 和匹配 Resources，不要只替换其中一个核心文件。
+2. 按上文生成唯一 SMBIOS。模板保留了有效的 ACPI 原始匹配字节、驱动顺序、内核版本范围、设备属性、Quirks 与活跃引导参数，但已移除机器身份值。
+3. 保持 plist 中的 `BundlePath` 和加载顺序。带 `Contents/PlugIns` 的条目来自父 bundle；AML 放在 `EFI/OC/ACPI`。可用 [ACPI 源码](acpi/) 和 [启用文件哈希](active-files.sha256)复核。
+4. 确认补全结果包含目标 `927797d` VoodooI2C 构建，完成上文列出的系统侧前置条件，并运行组装后 36 项哈希、`plutil` 和 `ocvalidate` 校验。
+5. 只从备用 U 盘首次启动，依次验证冷启动、内屏、触控板、Metal、音频和睡眠唤醒。Windows 双启动优先通过固件已有的 Windows Boot Manager 项验证。确认稳定前不要覆盖唯一可启动的内部 EFI；部署后还需单独测试拔掉 U 盘的双系统启动。
 
 模板记录的 `SecureBootModel=Disabled` 和自定义 `csr-active-config` 属于本实验配置。目前系统的 kext 签名与文件系统保护处于放宽状态。模板适用于这套 WhateverXe-Graphics 安装方式。
 
@@ -35,16 +112,16 @@
 | Lilu | 1.7.2 | 补丁框架。[Lilu](https://github.com/acidanthera/Lilu) |
 | AMFIAnchor / AMFIAnchorInjector | 0.1.2 / 1.0.0 | WhateverXe-Graphics 所需的加载组件。[AMFIAnchor](https://github.com/b00t0x/AMFIAnchor) |
 | WhateverXe | 0.8.6，82NC RenderWait 构建 | Iris Xe 加速、内屏和输入唤醒。构建输出在 EFI 中使用 `WhateverXe-0.8.6-RenderWait-20261129.kext` |
-| PC711Probe | 1.8.1 | 当前配置的 SK hynix PC711 SSD 匹配组件。发布包可执行文件与原机 SHA-256 一致。[PC711Probe v1.8.1](https://github.com/hrx114514x/PC711Probe/releases/tag/v1.8.1) |
+| PC711Probe | 1.8.1 | 当前配置的 SK hynix PC711 SSD 匹配组件，由补全脚本取得；组装后可用原机 SHA-256 核对。[PC711Probe v1.8.1](https://github.com/hrx114514x/PC711Probe/releases/tag/v1.8.1) |
 | VirtualSMC / SMCBatteryManager | 1.3.8 | SMC 模拟与电池状态。[VirtualSMC](https://github.com/acidanthera/VirtualSMC) |
 | CpuTscSync | 1.1.2 | CPU TSC 同步。[CpuTscSync](https://github.com/acidanthera/CpuTscSync) |
-| VoodooPS2Controller / Keyboard / Mouse | 2.3.7 | PS/2 输入链。[VoodooPS2](https://github.com/acidanthera/VoodooPS2) |
-| AirportItlwm | Sequoia 2.4.0 RELEASE alpha `7204c69` | AX201 Wi-Fi。发布包可执行文件与原机 SHA-256 一致。[Sequoia 发布包](https://github.com/laobamac/itlwm/releases/download/v2.4.0-alpha/AirportItlwm-Sequoia-v2.4.0-RELEASE-alpha-7204c69.zip) |
+| VoodooPS2Controller / Keyboard / Mouse | 2.3.7 | PS/2 输入链，由补全脚本取得。[VoodooPS2](https://github.com/acidanthera/VoodooPS2) |
+| AirportItlwm | Sequoia 2.4.0 RELEASE alpha `7204c69` | AX201 Wi-Fi，由补全脚本取得；组装后可用原机 SHA-256 核对。[Sequoia 发布包](https://github.com/laobamac/itlwm/releases/download/v2.4.0-alpha/AirportItlwm-Sequoia-v2.4.0-RELEASE-alpha-7204c69.zip) |
 | BrightnessKeys | 1.0.3 | 亮度按键。[BrightnessKeys](https://github.com/acidanthera/BrightnessKeys) |
 | AppleALC / TGLDmic | 1.9.8 / 0.5.0 | ALC287 音频、Intel 数字麦克风。[AppleALC](https://github.com/acidanthera/AppleALC) · [TGLDmic](https://github.com/labrouss/TGLDmic) |
-| VoodooI2CServices / VoodooGPIO / VoodooI2C / VoodooInput / VoodooI2CHID | 1 / 1.1 / 2.9.1 / 1.1.7 / 1 | ELAN I²C HID 触控板，使用原版输入栈。[VoodooI2C](https://github.com/VoodooI2C/VoodooI2C) |
-| ECEnabler | 1.0.6 | 电池所需的 EC 数据读取支持。[ECEnabler](https://github.com/1Revenger1/ECEnabler) |
-| IntelBluetoothFirmware / IntelBTPatcher / BlueToolFixup | 2.4.0 / 2.4.0 / 2.7.2 | AX201 蓝牙组件。[IntelBluetoothFirmware](https://github.com/OpenIntelWireless/IntelBluetoothFirmware) · [BrcmPatchRAM](https://github.com/acidanthera/BrcmPatchRAM) |
+| VoodooI2CServices / VoodooGPIO / VoodooI2C / VoodooInput / VoodooI2CHID | 上游提交 `927797d` 构建 | ELAN I²C HID 触控板目标输入栈，由补全脚本从清单固定的 [Dortania 构建制品](https://github.com/dortania/build-repo/releases/download/VoodooI2C-927797d/release.zip)取得；不能写成或替换为稳定版 2.9.1。[VoodooI2C `927797d`](https://github.com/VoodooI2C/VoodooI2C/commit/927797d) |
+| ECEnabler | 1.0.6 | 电池所需的 EC 数据读取支持，由补全脚本取得。[ECEnabler](https://github.com/1Revenger1/ECEnabler) |
+| IntelBluetoothFirmware / IntelBTPatcher / BlueToolFixup | 2.4.0 / 2.4.0 / 2.7.2 | AX201 蓝牙组件，由补全脚本取得。[IntelBluetoothFirmware](https://github.com/OpenIntelWireless/IntelBluetoothFirmware) · [BrcmPatchRAM](https://github.com/acidanthera/BrcmPatchRAM) |
 | S0ixStandby | 0.5.20，本机 D0 修订 | Deep Idle 与 Wi-Fi PCI 电源状态恢复。[S0ixStandby](https://github.com/labrouss/S0ixStandby) |
 
 ### 构建两份本机补丁
@@ -101,15 +178,16 @@ ps2kbdonly=1 -allow3d -disablegfxfirmware -igfxdvmt -tgldmic -nodisplaysleepDC6 
 
 | 状态 | 功能和证据 |
 | --- | --- |
-| **已验证** | 从 U 盘启动。WhateverXe 构建 UUID 与引导参数匹配。内屏 2880 × 1800 @ 90 Hz，系统报告 Metal 2 |
-| **已验证** | 用户确认触控板和内屏可用。电源日志记录了启用 RenderWait 后一次约 56 秒的插电 Deep Idle。用户确认此次恢复后触控板与内屏正常 |
+| **发布种子/脚本补全包：未启动验证** | 当前启动分区的精确 EFI 无法读取；发布种子必须先运行补全脚本，并取得目标 `927797d` VoodooI2C 构建。无论哈希是否通过，补全后的组合都没有继承 2026-11-29 原 U 盘 EFI 的启动验证结论 |
+| **原 U 盘 EFI：已验证** | 从原 U 盘启动。WhateverXe 构建 UUID 与引导参数匹配。内屏 2880 × 1800 @ 90 Hz，系统报告 Metal 2 |
+| **原 U 盘 EFI：已验证** | 用户确认触控板和内屏可用。电源日志记录了启用 RenderWait 后一次约 56 秒的插电 Deep Idle。用户确认此次恢复后触控板与内屏正常 |
 | **已观测** | `WEXTGLRenderWaitReady`、`WEXTGLPanelWakePLLReady`、`TGLS0SleepHookRouted`、`TGLCSB12Routed` 与 `WEXInputWakeReady` 均为 Yes。两次保护位检查均读回 `0x1090`，此轮没有触发实际补写。Wi-Fi PCI 状态报告 D3 → D0 |
 | **已加载，待功能测试** | 内置音频和麦克风设备可枚举。扬声器播放、耳机插孔、麦克风录音、蓝牙真实设备配对与音频链路，仍需分别测试。Wi-Fi 需补测重连延迟、吞吐及多次唤醒 |
 | **未通过此前验证** | AWDL 接口曾缺失，AirDrop 等连续互通功能未建立。以往实测 SLP_S0 为零，真正的 S0ix 驻留和睡眠功耗仍未达到验证目标 |
 | **待验证** | 唤醒后长期 Metal/UI 稳定性、新版的独立熄屏再亮屏循环、多轮过夜睡眠、仅电池、自动睡眠、合盖唤醒、触控板作为唯一唤醒源、显卡重置后的实际寄存器补写。旧版曾出现亮屏数分钟后 GPU 重置 |
 | **待验证** | HDMI / 外接屏接入及睡眠恢复、Thunderbolt/USB4 热插拔、自动亮度、DRM 和长视频、AirPlay/Handoff/通用剪贴板、FileVault、恢复完整 SIP、拔掉 U 盘后的内部 EFI macOS/Windows 双启动 |
 
-源码针对性测试覆盖保留 CSB 唤醒、寄存器掩码写入、归属校验、无效读回和现有 ForceWake 平衡。测试用到的部分 Apple 驱动回放需要特定版本的原始 Mach-O。EFI 模板已通过 OpenCore 1.0.8 `ocvalidate`。
+源码针对性测试覆盖保留 CSB 唤醒、寄存器掩码写入、归属校验、无效读回和现有 ForceWake 平衡。测试用到的部分 Apple 驱动回放需要特定版本的原始 Mach-O。[config.template.plist](config.template.plist) 已通过 OpenCore 1.0.8 `ocvalidate`；这项结构校验不代表仓库重建 EFI 已完成实机启动测试。
 
 ## 给 agent 的核对和回滚
 

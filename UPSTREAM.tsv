@@ -1,0 +1,10 @@
+# SHA256	archive or file name	upstream URL	items to copy into EFI/OC (comma-separated)
+263d35e5954808f43bde17b9695b675aefc2f6d4cded71306b1b6575aea61a82	AirportItlwm.zip	https://github.com/laobamac/itlwm/releases/download/v2.4.0-alpha/AirportItlwm-Sequoia-v2.4.0-RELEASE-alpha-7204c69.zip	Kexts/AirportItlwm.kext
+42dab238872b2f9e61ac79a23bd2ebedc7e73b93a09bfe93693315509eb9d7a2	PC711Probe.zip	https://github.com/hrx114514x/PC711Probe/releases/download/v1.8.1/PC711Probe.zip	Kexts/PC711Probe.kext
+78418daa11f620012fc53ba68cbd643c2642a45f2f96c594fd01aaf2bc68fe2b	IntelBluetooth.zip	https://github.com/OpenIntelWireless/IntelBluetoothFirmware/releases/download/v2.4.0/IntelBluetooth-v2.4.0.zip	Kexts/IntelBluetoothFirmware.kext,Kexts/IntelBTPatcher.kext
+e1c1c55347526d031a8ae2fdd1f52efa3019161e497fb38e1cfa809752f8af21	BrcmPatchRAM.zip	https://github.com/acidanthera/BrcmPatchRAM/releases/download/2.7.2/BrcmPatchRAM-2.7.2-RELEASE.zip	Kexts/BlueToolFixup.kext
+e21149519856308c6c4c06e0917aef9e3423ff3e23b6ea77989099f4f2cf0f0a	ECEnabler.zip	https://github.com/averycblack/ECEnabler/releases/download/1.0.6/ECEnabler-1.0.6-RELEASE.zip	Kexts/ECEnabler.kext
+d5483298736ba4b3b82c7203d9a46968c668fb7af732b8b22c2096deb0acf83f	VoodooPS2.zip	https://github.com/acidanthera/VoodooPS2/releases/download/2.3.7/VoodooPS2Controller-2.3.7-RELEASE.zip	Kexts/VoodooPS2Controller.kext
+514aa0614ec36a532ddb2676d599607dedd3f6d49bd250ae1df450402377ba56	SSDT-PLUG-DRTNIA.aml	https://raw.githubusercontent.com/dortania/Getting-Started-With-ACPI/60029d4fff6d56e210e5f682f6dd6508c4bb3343/extra-files/compiled/SSDT-PLUG-DRTNIA.aml	ACPI/SSDT-PLUG-DRTNIA.aml
+2665ce22acf3ffb6adbd0d49503ad727cd63168621ddc1071cb0fb906aede3f2	OcBinaryData.tgz	https://codeload.github.com/acidanthera/OcBinaryData/tar.gz/640e7e9240938f2529e725351e1e1150dc3569db	Resources
+3086735ac73a736cde53b0f06c8c9c0a551be9f912d8c9fbf5d04b8ecd973d89	VoodooI2C-927797d-RELEASE.zip	https://github.com/dortania/build-repo/releases/download/VoodooI2C-927797d/release.zip	Kexts/VoodooI2C.kext,Kexts/VoodooI2CHID.kext
