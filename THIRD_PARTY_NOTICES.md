@@ -2,7 +2,7 @@
 
 The repository contains a reconstructed EFI seed and source patches. The top-level project has no license that replaces the terms of the components below.
 
-The `EFI/OC/Kexts` files that are downloaded by `scripts/complete-efi.py` remain under their upstream terms. The script verifies fixed SHA-256 values before placing them in the EFI tree. `UPSTREAM.tsv` records the exact source URL and component paths.
+The `EFI/OC/Kexts` files that are downloaded by `scripts/complete-efi.py` remain under their upstream terms. The script verifies fixed SHA-256 values before placing them in the EFI tree. `UPSTREAM.tsv` records the exact source URL and component paths. The public config also contains disabled fallback entries for WhateverGreen 1.7.1, NVMeFix 1.1.3, USBToolBox 1.2.0 and UTBDefault 1.0. These binaries are not guaranteed to be present in the seed; obtain them from their upstream projects and review their licenses before enabling them.
 
 | Component | Version or revision | License and distribution note |
 | --- | --- | --- |

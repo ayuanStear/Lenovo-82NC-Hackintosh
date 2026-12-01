@@ -2437,7 +2437,7 @@ index 0000000..fa7db33
 +| **已验证** | 从 U 盘启动。WhateverXe 构建 UUID 与引导参数匹配。内屏 2880 × 1800 @ 90 Hz，系统报告 Metal 2 |
 +| **已验证** | 用户确认触控板和内屏可用。电源日志记录了启用 RenderWait 后一次约 56 秒的插电 Deep Idle。用户确认此次恢复后触控板与内屏正常 |
 +| **已观测** | `WEXTGLRenderWaitReady`、`WEXTGLPanelWakePLLReady`、`TGLS0SleepHookRouted`、`TGLCSB12Routed` 与 `WEXInputWakeReady` 均为 Yes。两次保护位检查均读回 `0x1090`，此轮没有触发实际补写。Wi-Fi PCI 状态报告 D3 → D0 |
-+| **已加载，待功能测试** | 内置音频和麦克风设备可枚举。扬声器播放、耳机插孔、麦克风录音、蓝牙真实设备配对与音频链路，仍需分别测试。Wi-Fi 需补测重连延迟、吞吐及多次唤醒 |
++| **Wi-Fi 分项已验证** | AirportItlwm PR #44 已加载为 `fw: 77.563a6e92.0`；Wi-Fi 关闭/开启后 10.2 秒恢复，睡眠唤醒后约 5 秒恢复。内置音频、麦克风、蓝牙真实设备链路和完整冷启动仍需测试 |
 +| **未通过此前验证** | AWDL 接口曾缺失，AirDrop 等连续互通功能未建立。以往实测 SLP_S0 为零，真正的 S0ix 驻留和睡眠功耗仍未达到验证目标 |
 +| **待验证** | 唤醒后长期 Metal/UI 稳定性、新版的独立熄屏再亮屏循环、多轮过夜睡眠、仅电池、自动睡眠、合盖唤醒、触控板作为唯一唤醒源、显卡重置后的实际寄存器补写。旧版曾出现亮屏数分钟后 GPU 重置 |
 +| **待验证** | HDMI / 外接屏接入及睡眠恢复、Thunderbolt/USB4 热插拔、自动亮度、DRM 和长视频、AirPlay/Handoff/通用剪贴板、FileVault、恢复完整 SIP、拔掉 U 盘后的内部 EFI macOS/Windows 双启动 |
@@ -3043,10 +3043,9 @@ index 0000000..d0b1d75
 +a92af4a7f6bbafb30abe0605a02d8746cafd7aa3006cf5fbc0b0ee9e795da879  Drivers/OpenCanopy.efi
 diff --git a/profiles/lenovo-82nc/config.template.plist b/profiles/lenovo-82nc/config.template.plist
 new file mode 100644
-index 0000000..835acd8
 --- /dev/null
 +++ b/profiles/lenovo-82nc/config.template.plist
-@@ -0,0 +1,1823 @@
+@@ -0,0 +1,1907 @@
 +<?xml version="1.0" encoding="UTF-8"?>
 +<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 +<plist version="1.0">
@@ -3994,6 +3993,24 @@ index 0000000..835acd8
 +				<key>Arch</key>
 +				<string>x86_64</string>
 +				<key>BundlePath</key>
++				<string>WhateverGreen.kext</string>
++				<key>Comment</key>
++				<string>Recovery VESA mode</string>
++				<key>Enabled</key>
++				<false/>
++				<key>ExecutablePath</key>
++				<string>Contents/MacOS/WhateverGreen</string>
++				<key>MaxKernel</key>
++				<string></string>
++				<key>MinKernel</key>
++				<string></string>
++				<key>PlistPath</key>
++				<string>Contents/Info.plist</string>
++			</dict>
++			<dict>
++				<key>Arch</key>
++				<string>x86_64</string>
++				<key>BundlePath</key>
 +				<string>VirtualSMC.kext</string>
 +				<key>Comment</key>
 +				<string>VirtualSMC 1.3.8</string>
@@ -4019,6 +4036,24 @@ index 0000000..835acd8
 +				<true/>
 +				<key>ExecutablePath</key>
 +				<string>Contents/MacOS/CpuTscSync</string>
++				<key>MaxKernel</key>
++				<string></string>
++				<key>MinKernel</key>
++				<string></string>
++				<key>PlistPath</key>
++				<string>Contents/Info.plist</string>
++			</dict>
++			<dict>
++				<key>Arch</key>
++				<string>x86_64</string>
++				<key>BundlePath</key>
++				<string>NVMeFix.kext</string>
++				<key>Comment</key>
++				<string>NVMe power and compatibility fixes</string>
++				<key>Enabled</key>
++				<false/>
++				<key>ExecutablePath</key>
++				<string>Contents/MacOS/NVMeFix</string>
 +				<key>MaxKernel</key>
 +				<string></string>
 +				<key>MinKernel</key>
@@ -4073,6 +4108,42 @@ index 0000000..835acd8
 +				<true/>
 +				<key>ExecutablePath</key>
 +				<string>Contents/MacOS/VoodooPS2Mouse</string>
++				<key>MaxKernel</key>
++				<string></string>
++				<key>MinKernel</key>
++				<string></string>
++				<key>PlistPath</key>
++				<string>Contents/Info.plist</string>
++			</dict>
++			<dict>
++				<key>Arch</key>
++				<string>x86_64</string>
++				<key>BundlePath</key>
++				<string>USBToolBox.kext</string>
++				<key>Comment</key>
++				<string>USB enumeration</string>
++				<key>Enabled</key>
++				<false/>
++				<key>ExecutablePath</key>
++				<string>Contents/MacOS/USBToolBox</string>
++				<key>MaxKernel</key>
++				<string></string>
++				<key>MinKernel</key>
++				<string></string>
++				<key>PlistPath</key>
++				<string>Contents/Info.plist</string>
++			</dict>
++			<dict>
++				<key>Arch</key>
++				<string>x86_64</string>
++				<key>BundlePath</key>
++				<string>UTBDefault.kext</string>
++				<key>Comment</key>
++				<string>Temporary USB controller matching for installation</string>
++				<key>Enabled</key>
++				<false/>
++				<key>ExecutablePath</key>
++				<string></string>
 +				<key>MaxKernel</key>
 +				<string></string>
 +				<key>MinKernel</key>
@@ -4452,7 +4523,7 @@ index 0000000..835acd8
 +			<key>InstanceIdentifier</key>
 +			<string></string>
 +			<key>LauncherOption</key>
-+			<string>Full</string>
++			<string>Disabled</string>
 +			<key>LauncherPath</key>
 +			<string>Default</string>
 +			<key>PickerAttributes</key>
@@ -4540,11 +4611,23 @@ index 0000000..835acd8
 +		<dict>
 +			<key>7C436110-AB2A-4BBB-A880-FE41995C9F82</key>
 +			<dict>
++				<key>bluetoothExternalDongleFailed</key>
++				<data>
++				AA==
++				</data>
++				<key>bluetoothInternalControllerInfo</key>
++				<data>
++				AAAAAAAAAAAAAAAAAAA=
++				</data>
 +				<key>boot-args</key>
-+				<string>ps2kbdonly=1 -allow3d -disablegfxfirmware -igfxdvmt -tgldmic -nodisplaysleepDC6 -noDC9 dc6config=0 -s0ixwifipm -wex-tgl-s0-csb-resync -wex-tgl-panel-wake-pll -wex-inputwake -wex-tgl-render-wait-wa</string>
++				<string>ps2kbdonly=1 -allow3d -disablegfxfirmware -igfxdvmt -tgldmic -nodisplaysleepDC6 -noDC9 dc6config=0 -s0ixwifipm -wex-tgl-s0-csb-resync -wex-tgl-panel-wake-pll -wex-inputwake -wex-tgl-render-wait-wa -nopsr</string>
 +				<key>csr-active-config</key>
 +				<data>
 +				AwgAAA==
++				</data>
++				<key>prev-lang:kbd</key>
++				<data>
++				ZW4tVVM6MA==
 +				</data>
 +				<key>run-efi-updater</key>
 +				<string>No</string>
@@ -4870,6 +4953,7 @@ index 0000000..835acd8
 +	</dict>
 +</dict>
 +</plist>
+
 diff --git a/profiles/lenovo-82nc/s0ixstandby-wifi-d0.patch b/profiles/lenovo-82nc/s0ixstandby-wifi-d0.patch
 new file mode 100644
 index 0000000..6799923

@@ -1,8 +1,15 @@
 # Lenovo 82NC Hackintosh EFI · Core i5-11320H · 16 GB · 512 GB SK hynix PC711
 
+[![OpenCore](https://img.shields.io/badge/OpenCore-1.0.8-1ac3d4)](https://github.com/acidanthera/OpenCorePkg)
+[![macOS](https://img.shields.io/badge/macOS-Sequoia%2015-fcd297)](https://www.apple.com/macos/macos-sequoia/)
+[![Last Commit](https://img.shields.io/github/last-commit/ayuanStear/Lenovo-82NC-Hackintosh.svg?color=orange&label=最近提交)](https://github.com/ayuanStear/Lenovo-82NC-Hackintosh/commits/main/)
+[![Status](https://img.shields.io/badge/status-experimental-orange)](docs/efi-inventory.md)
+
 中文 · [English](README.en.md)
 
-2026-12-01 实机状态记录。目标系统为 macOS Sequoia 15.8.3（24H241，Intel x86_64），OpenCore SMBIOS 为 `MacBookPro16,2`。本仓库提供双语说明、脱敏配置、ACPI 源码、自定义补丁，以及一个需要联网补全的 EFI 发布种子。
+2026-12-01 实机状态记录。目标系统为 macOS Sequoia 15.8.3（24H241，Intel x86_64），OpenCore 1.0.8，SMBIOS `MacBookPro16,2`。本仓库记录 Lenovo 82NC 的 EFI、ACPI、驱动、补丁、版本、配置、验证证据和已知问题，并提供脱敏 EFI 种子与联网补全脚本。
+
+> 此 EFI 是个人设备构建，不是通用黑苹果安装指南。硬件、BIOS、系统侧图形驱动和 SIP/AMFI 状态不同的机器不能假定可直接套用。首次使用前请阅读 [EFI 清单](docs/efi-inventory.md)、生成自己的 SMBIOS，并保留可启动 U 盘。
 
 > [!IMPORTANT]
 > 仓库内的 EFI 是**重建种子，不是从当前启动分区逐字节导出的镜像，也不是下载后即可直接启动的完整包**。初始采集时内部 EFI 分区无法挂载；2026-12-01 已通过管理员授权挂载并写入 `-nopsr`，同时更新了公开种子。仓库仍不是完整即启包，必须先运行 `python3 scripts/complete-efi.py` 补齐上游文件；补全后的组合尚未整体做启动测试。下文“已验证”分别注明 2026-11-29 原 U 盘 EFI 与 2026-12-01 当前 EFI 的测试范围，不能套用到发布 ZIP 或脚本补全后的目录。
@@ -11,7 +18,80 @@
 
 > **2026-12-01 Wi-Fi 更新：** AX201 已切换到 AirportItlwm PR #44 的 CI Release 构建（`90d4c8e` + `7204c69`，测试合并 `59cec91`），固件为 `77.563a6e92.0`。Wi-Fi 关闭/开启后 10.2 秒自动恢复，关联阶段 0.502 秒；睡眠唤醒后约 5 秒恢复。手机热点的自动加入还需通过系统设置保持开启。完整冷启动、吞吐和多次唤醒仍待记录。详见 [AX201 / AirportItlwm 修复记录](docs/wifi-ax201-sequoia.md)。
 
-## 机型和适用范围
+
+## 当前状态
+
+### 可正常工作
+
+- [x] Intel Core i5-11320H / 16 GB 内存识别
+- [x] Iris Xe `8086:9A49` 使用 Metal 2
+- [x] 内屏 2880 × 1800，UI 1440 × 900 @ 90 Hz
+- [x] PS/2 键盘与 ELAN I²C HID 触控板链路
+- [x] 电池、AC 供电与 SK hynix PC711 NVMe 识别
+- [x] 内置摄像头枚举
+- [x] 内建音频与 TGLDmic 输入/输出设备枚举
+- [x] Intel AX201 Wi-Fi 连接；Wi-Fi 开关和睡眠唤醒后可自动重连
+- [x] Intel AX201 Bluetooth controller 检测
+- [x] 一轮睡眠/唤醒与一轮内屏熄屏/亮屏验证
+- [x] WhateverXe 的 RenderWait、Panel PLL、CSB、InputWake 与 `Wa_1409804808` 标志均已就绪
+- [ ] 扬声器、耳机、麦克风录音和蓝牙音频仍需真实设备测试
+- [ ] FaceTime、iMessage、App Store、Apple Music/TV 等 iServices 未验证
+
+### 已修复或阶段性修复
+
+| 问题 | 当前结果 | 证据 |
+| --- | --- | --- |
+| AX201 开机/唤醒/Wi-Fi 开关后长时间扫描 | PR #44 将固件升级到 API 77，并修复快速加入和驱动可用时序 | Wi-Fi 开关后 10.2 秒恢复，关联阶段 0.502 秒 |
+| 手机热点不自动加入 | 系统曾将热点保存为 `PersonalHotspot=True` + `AutoJoinDisabled=True`；现已重新启用并持久化 | `disabled=0`；Wi-Fi 开关和 `airportd` 重载后可自动加入 |
+| 旧 Wi-Fi 配置被 iCloud 恢复 | 使用 `networksetup` 持久删除 18 个长期未用网络 | 保存网络由 32 个降至 14 个，等待同步后未回滚 |
+| 睡眠唤醒后 Wi-Fi 长时间不可用 | PR #44 + Auto-Join 修复 | 14:06:01 唤醒，14:06:06.492 关联成功 |
+| 内屏 PSR/VBL 熄屏唤醒卡死 | `-nopsr` + WhateverXe RenderWait/`Wa_1409804808` | 单轮 14 分 36 秒无新增 VBL 超时或 GPU reset |
+| Deep Idle 后 CNVi D3 无法回 D0 | S0ixStandby 本机 D0 补丁 | 已记录 D3 → D0；完整 S0ix 驻留仍未解决 |
+
+## 已知异常与未修复问题
+
+1. **AWDL 不可用。** `awdl0` 接口不存在，AirDrop、Handoff、Universal Clipboard、Continuity Camera 等连续互通功能不可依赖。
+2. **完整 Wi-Fi 扫描仍慢。** 当前 AirportItlwm 全扫描约 9 秒，紧接着第二次扫描返回 `Resource busy`。`itlwm_scanout=360` 尚未合并，未包含在当前构建中。
+3. **Wi-Fi 唤醒仍会先失败几次。** 睡眠唤醒开始时可见 4 次 `-536870212` 快速失败，随后自动加入成功；用户侧约 5 秒恢复。
+4. **部分 CoreWLAN/网络查询失败。** 已连接时代码仍可能报告 `Failed to query current SSID/BSSID`，或让 `networksetup -getairportnetwork` 返回未关联。
+5. **S0ix 驻留仍未达标。** 最近记录中 `SLP_S0 residency` 为 0；CSE、CNVI 仍被列为 Deep Idle halt 时保持供电的潜在 blocker。
+6. **GPU 长期稳定性未证明。** 2026-12-01 之前存在多次 `Kernel_*.gpuRestart` 和一次 kernel panic；`-nopsr` 与 WhateverXe 修复通过单轮测试，但不能证明过夜、多轮唤醒和长时间 Metal 负载已完全稳定。
+7. **iServices 未验证。** AirportItlwm 作为 `en0` 时，iMessage、FaceTime、App Store 等可能受网络设备属性和 Apple 服务限制影响。
+8. **WPA2/WPA3 transition 仍可能不稳定。** 手机热点建议设为仅 WPA2；WPA3-only 未验证。
+9. **OpenCore 核心为 DEBUG。** 当前 `BOOTx64.efi` / `OpenCore.efi` 是 OpenCore 1.0.8 DEBUG，而 OpenCanopy 是 RELEASE；这不是纯 RELEASE 发行包。
+10. **发布资产过期。** 现有 `82nc-2026.12.01` Release ZIP 早于本次 Wi-Fi 与 EFI 清理，尚未重新打包。
+
+## 未完成验证
+
+- Auto-Join 最终配置写入后的真实冷启动耗时
+- 多轮睡眠、过夜睡眠、仅电池睡眠、自动睡眠、合盖唤醒
+- 触控板作为唯一唤醒源
+- 扬声器、耳机插孔、麦克风录音、蓝牙耳机配对和音频链路
+- HDMI/外接屏、Thunderbolt/USB4 热插拔、USB 端口映射与热插拔
+- 自动亮度、DRM、长视频播放、Metal 长时间负载
+- FileVault、完整 SIP、Recovery、内部 EFI 无 U 盘双启动
+- 实际 S0ix 驻留和电池续航
+- FaceTime、iMessage、App Store、AirDrop、Handoff、Sidecar
+
+## EFI 一览
+
+| 项目 | 当前值 |
+| --- | --- |
+| OpenCore | 1.0.8，DEBUG 核心 + RELEASE OpenCanopy |
+| 系统 | macOS Sequoia 15.8.3（24H241） |
+| SMBIOS | `MacBookPro16,2` |
+| 活动 Kexts | 24 个被引用的 top-level bundle；config 共 29 条 Kernel Add，25 条启用 |
+| ACPI | 8 个启用 SSDT |
+| OpenCore 驱动 | `OpenRuntime.efi`、`OpenHfsPlus.efi`、`OpenCanopy.efi` |
+| 禁用 fallback | WhateverGreen、NVMeFix、USBToolBox、UTBDefault |
+| 本地补丁 | WhateverXe、S0ixStandby Wi-Fi D0、TGLDmic HAL/Siri |
+| AirportItlwm | 2.4.0 PR #44 `59cec91`，`fw: 77.563a6e92.0` |
+| 活动文件哈希 | 36 项，`active-files.sha256` 与当前启动分区一致 |
+| EFI 整理 | 42 个 kext 目录 → 24 个；18 个未引用实验构建移入 Backups |
+| 详细清单 | [EFI 清单与配置](docs/efi-inventory.md) · [Wi-Fi 修复](docs/wifi-ax201-sequoia.md) · [PSR/VBL 修复](docs/psr-vbl-wake-fix.md) |
+
+
+## 硬件配置
 
 | 项目 | 已记录配置 |
 | --- | --- |
@@ -24,6 +104,17 @@
 | 键盘 / 触控板 | PS/2 键盘。ELAN I²C HID 触控板，`\_SB.PC00.I2C1.TPD0`，地址 `0x15` |
 | 无线 / 音频 | Intel AX201，Realtek ALC287，Intel 数字麦克风 |
 | OpenCore SMBIOS 类型 | `MacBookPro16,2`（仿冒标识，不是物理机型） |
+
+
+### 兼容范围
+
+| 范围 | 说明 |
+| --- | --- |
+| 最匹配 | Lenovo 82NC，BIOS FJCN75WW，i5-11320H，Iris Xe 96 EU，AX201 A0F0 |
+| 可参考 | 同为 82NC 但屏幕、触控板、Wi-Fi 模块或 BIOS 版本不同的机器；必须重新核对 ACPI、USB 和 PCI 路径 |
+| 不建议直接套用 | 其他 Lenovo 型号、不同 GPU、不同 EC、不同无线网卡，或未安装 WhateverXe-Graphics 系统侧组件的 Sequoia |
+
+EFI 中的设备路径、`_CRS → XCRS`、PEPD、PNLF、TPD0、CNVi 和音频 layout 都是针对这台机器记录的；不能把它们当成同系列通用配置。
 
 ## 下载与补全 EFI
 
@@ -53,7 +144,7 @@ AirportItlwm 使用 PR #44 的 GitHub Actions 构建产物。外层 Actions ZIP 
 | [`Kexts`](EFI/OC/Kexts/) 与 [`ACPI`](EFI/OC/ACPI/) | 仓库种子包含可分发的留存/自定义文件；缺失上游文件由补全脚本取得。WhateverXe 已更新为 2026-12-01 构建，包含 `Wa_1409804808` 且 SHA-256 为 `79985c10…e725c9`；S0ixStandby D0 构建保持不变。36 个记录项在组装后按 [active-files.sha256](active-files.sha256) 核对 |
 | [`EFI/OC/config.plist`](EFI/OC/config.plist) | 从 [config.template.plist](config.template.plist) 生成的公开脱敏配置。它不是包含原机身份值的私有配置 |
 | TGLDmic 系统侧包 | [`downloads/TGLDmic-0.5.0-Siri-Fix.pkg`](downloads/TGLDmic-0.5.0-Siri-Fix.pkg) 是未签名、仅安装 HAL 的包；源码变更见 [`patches/tgldmic-halsiri.patch`](patches/tgldmic-halsiri.patch) |
-| 源码与校验材料 | [ACPI DSL](acpi/)、[WhateverXe 补丁](patches/whateverxe-0.8.6-lenovo-82nc.patch)、[S0ixStandby 补丁](patches/s0ixstandby-wifi-d0.patch)、[AX201 / AirportItlwm 修复记录](docs/wifi-ax201-sequoia.md)、[SHA256SUMS.txt](SHA256SUMS.txt) 与相关许可证 |
+| 源码与校验材料 | [ACPI DSL](acpi/)、[EFI 清单](docs/efi-inventory.md)、[WhateverXe 补丁](patches/whateverxe-0.8.6-lenovo-82nc.patch)、[S0ixStandby 补丁](patches/s0ixstandby-wifi-d0.patch)、[AX201 / AirportItlwm 修复记录](docs/wifi-ax201-sequoia.md)、[SHA256SUMS.txt](SHA256SUMS.txt) 与相关许可证 |
 
 DEBUG 核心和 RELEASE OpenCanopy 的组合用于保留已找到文件的来源，不应被理解为一套上游官方的纯 RELEASE 包。若要改成全套 OpenCore RELEASE，请同时替换 `BOOTx64.efi`、`OpenCore.efi`、OpenCore 驱动与 Resources，重新运行 `ocvalidate`，并重新完成 USB 启动测试。
 
@@ -127,7 +218,7 @@ plutil -lint EFI/OC/config.plist
 | AirportItlwm | Sequoia 2.4.0 PR #44 alpha，合并 `59cec91` | AX201 Wi-Fi，由补全脚本取得 GitHub Actions 构建（`fw: 77.563a6e92.0`）；组装后按 [active-files.sha256](active-files.sha256) 核对 Mach-O SHA-256。PR #44 为测试分支，不是稳定版。[修复记录](docs/wifi-ax201-sequoia.md) |
 | BrightnessKeys | 1.0.3 | 亮度按键。[BrightnessKeys](https://github.com/acidanthera/BrightnessKeys) |
 | AppleALC / TGLDmic | 1.9.8 / 0.5.0 | ALC287 音频、Intel 数字麦克风。[AppleALC](https://github.com/acidanthera/AppleALC) · [TGLDmic](https://github.com/labrouss/TGLDmic) |
-| VoodooI2CServices / VoodooGPIO / VoodooI2C / VoodooInput / VoodooI2CHID | 上游提交 `927797d` 构建 | ELAN I²C HID 触控板目标输入栈，由补全脚本从清单固定的 [Dortania 构建制品](https://github.com/dortania/build-repo/releases/download/VoodooI2C-927797d/release.zip)取得；不能写成或替换为稳定版 2.9.1。[VoodooI2C `927797d`](https://github.com/VoodooI2C/VoodooI2C/commit/927797d) |
+| VoodooI2CServices / VoodooGPIO / VoodooI2C / VoodooInput / VoodooI2CHID | `CFBundleShortVersionString=2.9.1`，Dortania `927797d` 构建 | ELAN I²C HID 触控板目标输入栈，由补全脚本从清单固定的 [Dortania 构建制品](https://github.com/dortania/build-repo/releases/download/VoodooI2C-927797d/release.zip)取得。版本号虽显示 2.9.1，但不要替换为稳定版 2.9.1 release 二进制。[VoodooI2C `927797d`](https://github.com/VoodooI2C/VoodooI2C/commit/927797d) |
 | ECEnabler | 1.0.6 | 电池所需的 EC 数据读取支持，由补全脚本取得。[ECEnabler](https://github.com/1Revenger1/ECEnabler) |
 | IntelBluetoothFirmware / IntelBTPatcher / BlueToolFixup | 2.4.0 / 2.4.0 / 2.7.2 | AX201 蓝牙组件，由补全脚本取得。[IntelBluetoothFirmware](https://github.com/OpenIntelWireless/IntelBluetoothFirmware) · [BrcmPatchRAM](https://github.com/acidanthera/BrcmPatchRAM) |
 | S0ixStandby | 0.5.20，本机 D0 修订 | Deep Idle 与 Wi-Fi PCI 电源状态恢复。[S0ixStandby](https://github.com/labrouss/S0ixStandby) |
@@ -162,6 +253,9 @@ make -C S0ixStandby SDK=/path/to/MacKernelSDK
 
 将 `S0ixStandby/build/Release/S0ixStandby.kext` 复制到暂存的 EFI。可以从 `EFI/OC` 运行 `shasum -a 256 -c /path/to/active-files.sha256` 核对 2026-12-01 基线使用的文件。
 
+
+当前 `config.plist` 包含 29 个 Kernel Add 条目，其中 25 个启用、4 个禁用 fallback。`LauncherOption=Disabled`，并写入蓝牙初始化数据、`prev-lang:kbd=en-US:0` 和 `run-efi-updater=No`。完整清单见 [EFI 清单与配置](docs/efi-inventory.md)。
+
 ## 补丁与配置
 
 ```text
@@ -187,7 +281,7 @@ ps2kbdonly=1 -allow3d -disablegfxfirmware -igfxdvmt -tgldmic -nodisplaysleepDC6 
 
 | 状态 | 功能和证据 |
 | --- | --- |
-| **发布种子/脚本补全包：未启动验证** | 当前启动分区的精确 EFI 无法读取；发布种子必须先运行补全脚本，并取得目标 `927797d` VoodooI2C 构建。无论哈希是否通过，补全后的组合都没有继承 2026-11-29 原 U 盘 EFI 的启动验证结论 |
+| **发布种子/脚本补全包：未整体启动验证** | 当前启动分区已在 2026-12-01 成功读取并盘点，但仓库发布种子仍需运行补全脚本并取得目标 `927797d` VoodooI2C 构建。补全后的组合没有继承当前活动 EFI 或 2026-11-29 原 U 盘 EFI 的整体启动验证结论 |
 | **原 U 盘 EFI：已验证** | 从原 U 盘启动。WhateverXe 构建 UUID 与引导参数匹配。内屏 2880 × 1800 @ 90 Hz，系统报告 Metal 2 |
 | **原 U 盘 EFI：已验证** | 用户确认触控板和内屏可用。电源日志记录了启用 RenderWait 后一次约 56 秒的插电 Deep Idle。用户确认此次恢复后触控板与内屏正常 |
 | **当前 EFI：2026-12-01 单轮已验证** | 在 `-nopsr` 生效的当前 EFI 上完成一次内屏熄屏/亮屏。亮屏后观察 14 分 36 秒：新增 `Wait for VBL timed out` 0、新增 GPU 进度/硬件错误 0、新增 `Kernel_*.gpuRestart` 0。熄屏与唤醒各出现 1 条扫描线/flip 告警，但未形成连续超时 |
@@ -199,6 +293,59 @@ ps2kbdonly=1 -allow3d -disablegfxfirmware -igfxdvmt -tgldmic -nodisplaysleepDC6 
 | **待验证** | HDMI / 外接屏接入及睡眠恢复、Thunderbolt/USB4 热插拔、自动亮度、DRM 和长视频、AirPlay/Handoff/通用剪贴板、FileVault、恢复完整 SIP、拔掉 U 盘后的内部 EFI macOS/Windows 双启动 |
 
 源码针对性测试覆盖保留 CSB 唤醒、寄存器掩码写入、归属校验、无效读回和现有 ForceWake 平衡。测试用到的部分 Apple 驱动回放需要特定版本的原始 Mach-O。[config.template.plist](config.template.plist) 已通过 OpenCore 1.0.8 `ocvalidate`；这项结构校验不代表仓库重建 EFI 已完成实机启动测试。
+
+
+## 更新记录
+
+### 2026-12-01 — AX201 Wi-Fi、EFI 清理与状态文档
+
+- AirportItlwm 切换为 PR #44 GitHub Actions 构建（`90d4c8e` + `7204c69`，测试合并 `59cec91`），固件 `77.563a6e92.0`。
+- 修复手机热点 `AutoJoinDisabled` 配置；Wi-Fi 开关后 10.2 秒恢复，睡眠唤醒后约 5 秒恢复。
+- 保存网络由 32 个持久清理到 14 个。
+- `complete-efi.py` 增加嵌套 Actions ZIP 解包和下载重试。
+- 实际 EFI 的 42 个 kext 目录整理为 24 个引用目录；18 个实验构建和 2 个 ACPI 文件移入 Backups。
+- 新增 [EFI 清单与配置](docs/efi-inventory.md) 和 [AX201 / AirportItlwm 修复记录](docs/wifi-ax201-sequoia.md)。
+- 补齐活动 config 中的 4 个禁用 fallback 条目、蓝牙 NVRAM 初始化和 `LauncherOption=Disabled`。
+
+### 2026-12-01 — PSR / VBL 与 WhateverXe
+
+- 加入 `-nopsr` 和包含 `Wa_1409804808` 的 WhateverXe RenderWait 构建。
+- 内屏熄屏/亮屏后单轮观察 14 分 36 秒，无新增 VBL 超时或 GPU reset。
+- 详见 [PSR / VBL 修复记录](docs/psr-vbl-wake-fix.md)。
+
+### 2026-11-29
+
+- 记录第一版可启动 USB EFI、内屏、触控板、Metal 2、Deep Idle 与 Wi-Fi D0 实验。
+
+## 常见问题
+
+### Wi-Fi 扫描到了但不会自动连接？
+
+先检查“系统设置 → Wi-Fi → 详细信息 → 自动加入”。手机热点可能被 macOS 保存为 `PersonalHotspot=True` 和 `AutoJoinDisabled=True`，此时驱动正常也不会自动加入。临时 CoreWLAN 缓存修改可能被 iCloud 恢复，应使用系统设置或 `networksetup`。
+
+### AirDrop、Handoff、通用剪贴板为什么不可用？
+
+当前 AirportItlwm 没有 `awdl0` 接口；这是尚未修复的驱动限制，不是 Wi-Fi 上网故障。
+
+### 为什么完整扫描仍然要 9 秒？
+
+当前构建优化了自动加入和重连，但没有包含尚未合并的 `itlwm_scanout=360` 全扫描驻留补丁。紧接着第二次扫描返回 `Resource busy` 也是已知现象。
+
+### GitHub Actions 补全包下载失败？
+
+`nightly.link` 是第三方 Actions 产物代理，偶尔返回 500。补全脚本已重试；仍失败时，手动下载同一 CI run 的外层 ZIP，重命名为 `AirportItlwm-pr44.zip`，再运行：
+
+```sh
+python3 scripts/complete-efi.py --archives /path/to/archives
+```
+
+### Release ZIP 为什么不等于当前 main？
+
+现有 `82nc-2026.12.01` 资产早于 `-nopsr`、PR #44 Wi-Fi 和 EFI 清理，尚未重新发布。当前配置以 `main`、`config.template.plist` 和 [EFI 清单](docs/efi-inventory.md) 为准。
+
+### 这份 EFI 能直接给别人用吗？
+
+不能。必须生成不同 SMBIOS，按硬件修改 ACPI/PCI 路径，并安装对应的 WhateverXe-Graphics、TGLDmic 系统侧组件。不要把含真实 `MLB`、序列号、UUID、ROM 的 config 上传到公开仓库。
 
 ## 给 agent 的核对和回滚
 

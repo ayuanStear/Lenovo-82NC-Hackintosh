@@ -1,8 +1,15 @@
 # Lenovo 82NC Hackintosh EFI · Core i5-11320H · 16 GB · 512 GB SK hynix PC711
 
+[![OpenCore](https://img.shields.io/badge/OpenCore-1.0.8-1ac3d4)](https://github.com/acidanthera/OpenCorePkg)
+[![macOS](https://img.shields.io/badge/macOS-Sequoia%2015-fcd297)](https://www.apple.com/macos/macos-sequoia/)
+[![Last Commit](https://img.shields.io/github/last-commit/ayuanStear/Lenovo-82NC-Hackintosh.svg?color=orange&label=last%20commit)](https://github.com/ayuanStear/Lenovo-82NC-Hackintosh/commits/main/)
+[![Status](https://img.shields.io/badge/status-experimental-orange)](docs/efi-inventory.md)
+
 [简体中文](README.md) · English
 
-Machine-state record updated December 1, 2026. The target is macOS Sequoia 15.8.3 (24H241, Intel x86_64), using `MacBookPro16,2` as the OpenCore SMBIOS. This repository provides bilingual documentation, a sanitized configuration, ACPI source, local patches, and an EFI release seed that must be completed online.
+Machine-state record updated December 1, 2026. The target is macOS Sequoia 15.8.3 (24H241, Intel x86_64) with OpenCore 1.0.8 and SMBIOS `MacBookPro16,2`. This repository records the Lenovo 82NC EFI, ACPI, drivers, patches, versions, configuration, validation evidence and known issues, plus a sanitized EFI seed and online completion script.
+
+> This is a personal machine profile, not a universal Hackintosh installation guide. Hardware, BIOS, system-side graphics packages, SIP and AMFI settings must match closely. Read the [EFI inventory](docs/efi-inventory.md), generate your own SMBIOS and keep a bootable USB before use.
 
 > [!IMPORTANT]
 > The repository EFI is a **reconstruction seed, not a byte-for-byte export of the active boot partition or a complete boot-ready download**. The internal EFI partition could not be mounted during the initial collection. On December 1, 2026 it was mounted with administrator authorization to apply `-nopsr` and update this public seed. The repository is still not a complete boot-ready package: run `python3 scripts/complete-efi.py` first, and note that the assembled result has not been boot-tested as a whole. “Verified” below states the scope separately for the original USB EFI observed on November 29, 2026 and the active EFI observed on December 1, 2026; it does not apply to the release ZIP or the script-completed directory.
@@ -10,6 +17,79 @@ Machine-state record updated December 1, 2026. The target is macOS Sequoia 15.8.
 > **December 1, 2026 update:** the current EFI now includes `-nopsr` and a WhateverXe build containing Tiger Lake `Wa_1409804808`. After one internal-display off/on cycle, 14 minutes 36 seconds of post-wake observation produced no continuing VBL timeout and no GPU reset. See [PSR / VBL wake fix](docs/psr-vbl-wake-fix.md) for evidence and rollback.
 
 > **December 1, 2026 Wi-Fi update:** the AX201 now uses the AirportItlwm PR #44 CI Release build (`90d4c8e` + `7204c69`, test merge `59cec91`) with firmware `77.563a6e92.0`. Wi-Fi off/on recovered in 10.2 seconds with a 0.502-second association phase; sleep/wake recovered in about five seconds. Auto-Join for a phone hotspot still needs to remain enabled in System Settings. Full cold-boot, throughput and repeated-wake validation remain pending. See [AX201 / AirportItlwm notes](docs/wifi-ax201-sequoia.md).
+
+
+## Current status
+
+### Working
+
+- [x] Intel Core i5-11320H and 16 GB RAM detected
+- [x] Iris Xe `8086:9A49` with Metal 2
+- [x] Internal 2880 × 1800 display, UI 1440 × 900 @ 90 Hz
+- [x] PS/2 keyboard and ELAN I²C HID touchpad chain
+- [x] Battery, AC power and SK hynix PC711 NVMe detected
+- [x] Integrated camera enumerated
+- [x] Built-in audio and TGLDmic input/output devices enumerated
+- [x] Intel AX201 Wi-Fi connects and auto-rejoins after power changes and sleep/wake
+- [x] Intel AX201 Bluetooth controller detected
+- [x] One sleep/wake pass and one internal-display off/on pass
+- [x] WhateverXe RenderWait, Panel PLL, CSB, InputWake and `Wa_1409804808` flags ready
+- [ ] Speaker, headphone, microphone recording and Bluetooth audio require real-device tests
+- [ ] FaceTime, iMessage, App Store, Apple Music/TV and other iServices are not validated
+
+### Fixed or partially fixed
+
+| Issue | Current result | Evidence |
+| --- | --- | --- |
+| AX201 long scans after boot, wake or Wi-Fi power changes | PR #44 upgrades firmware to API 77 and fixes fast-join and driver-availability timing | Wi-Fi off/on recovered in 10.2 seconds with a 0.502-second association phase |
+| Phone hotspot did not auto-join | macOS stored it as `PersonalHotspot=True` + `AutoJoinDisabled=True`; Auto-Join was re-enabled and persisted | `disabled=0`; auto-join survives Wi-Fi power changes and `airportd` reload |
+| iCloud restored stale Wi-Fi profiles | 18 long-unused networks were removed with `networksetup` | Saved networks reduced from 32 to 14 and did not return after sync |
+| Wi-Fi unavailable for a long time after wake | PR #44 plus the Auto-Join fix | Wake at 14:06:01, association completed at 14:06:06.492 |
+| PSR/VBL display freeze after display wake | `-nopsr` plus WhateverXe RenderWait/`Wa_1409804808` | One 14m36s run had no new VBL timeout or GPU reset |
+| CNVi stayed in D3 after Deep Idle | Local S0ixStandby D0 patch | D3 → D0 transition observed; full S0ix residency remains unresolved |
+
+## Known defects and unresolved issues
+
+1. **AWDL is unavailable.** The `awdl0` interface does not exist; AirDrop, Handoff, Universal Clipboard and Continuity Camera are not reliable.
+2. **Full Wi-Fi scans remain slow.** A full scan takes about nine seconds and an immediate second scan returns `Resource busy`. `itlwm_scanout=360` is not merged or included.
+3. **Early wake scans still fail.** Four fast `-536870212` failures appear before auto-join succeeds; the user-visible network returns in about five seconds.
+4. **Some CoreWLAN queries fail.** While connected, the driver may still report `Failed to query current SSID/BSSID`, or `networksetup -getairportnetwork` may say it is not associated.
+5. **S0ix residency is not fixed.** The latest record shows `SLP_S0 residency` as zero; CSE and CNVI remain potential Deep Idle blockers.
+6. **Long-term GPU stability is unproven.** Multiple `Kernel_*.gpuRestart` reports and one kernel panic predate the December 1 fix. One successful pass does not prove overnight sleep, repeated wake or long Metal workloads are stable.
+7. **iServices are unvalidated.** With AirportItlwm as `en0`, iMessage, FaceTime, App Store and related Apple services may be affected by network-device properties and upstream limitations.
+8. **WPA2/WPA3 transition mode remains risky.** Prefer WPA2-only for phone hotspots; WPA3-only is untested.
+9. **The OpenCore core is DEBUG.** `BOOTx64.efi` / `OpenCore.efi` are OpenCore 1.0.8 DEBUG while OpenCanopy is RELEASE; this is not an all-RELEASE OpenCore distribution.
+10. **The release asset is stale.** The existing `82nc-2026.12.01` Release ZIP predates the Wi-Fi update and EFI cleanup and has not been rebuilt.
+
+## Validation still pending
+
+- Actual cold-boot time after the final Auto-Join setting
+- Repeated, overnight, battery-only and lid-close sleep/wake
+- Touchpad as the sole wake source
+- Speaker, headphone jack, microphone recording, Bluetooth pairing and audio
+- HDMI/external display, Thunderbolt/USB4 hot plug, USB mapping and hot plug
+- Automatic brightness, DRM, long video playback and sustained Metal load
+- FileVault, full SIP, Recovery and internal EFI dual boot without the USB drive
+- Real S0ix residency and battery life
+- FaceTime, iMessage, App Store, AirDrop, Handoff and Sidecar
+
+## EFI overview
+
+| Item | Current value |
+| --- | --- |
+| OpenCore | 1.0.8, DEBUG core + RELEASE OpenCanopy |
+| System | macOS Sequoia 15.8.3 (24H241) |
+| SMBIOS | `MacBookPro16,2` |
+| Active Kexts | 24 referenced top-level bundles; 29 Kernel Add entries, 25 enabled |
+| ACPI | 8 enabled SSDTs |
+| OpenCore drivers | `OpenRuntime.efi`, `OpenHfsPlus.efi`, `OpenCanopy.efi` |
+| Disabled fallback | WhateverGreen, NVMeFix, USBToolBox, UTBDefault |
+| Local patches | WhateverXe, S0ixStandby Wi-Fi D0, TGLDmic HAL/Siri |
+| AirportItlwm | 2.4.0 PR #44 `59cec91`, `fw: 77.563a6e92.0` |
+| Active-file hashes | 36 entries; `active-files.sha256` matches the live boot partition |
+| EFI cleanup | 42 kext directories → 24; 18 unreferenced experiments moved to Backups |
+| Detailed inventory | [EFI inventory and configuration](docs/efi-inventory.md) · [Wi-Fi notes](docs/wifi-ax201-sequoia.md) · [PSR/VBL notes](docs/psr-vbl-wake-fix.md) |
+
 
 ## Hardware
 
@@ -24,6 +104,17 @@ Machine-state record updated December 1, 2026. The target is macOS Sequoia 15.8.
 | Keyboard and touchpad | PS/2 keyboard. ELAN I²C HID touchpad at `\_SB.PC00.I2C1.TPD0`, address `0x15` |
 | Wireless and audio | Intel AX201, Realtek ALC287, Intel digital microphone |
 | OpenCore SMBIOS model | `MacBookPro16,2` (spoofed identity, not the physical model) |
+
+
+### Compatibility scope
+
+| Scope | Description |
+| --- | --- |
+| Closest match | Lenovo 82NC, BIOS FJCN75WW, i5-11320H, Iris Xe 96 EU, AX201 A0F0 |
+| Reference only | Other 82NC variants with a different panel, touchpad, Wi-Fi module or BIOS; ACPI, USB and PCI paths must be rechecked |
+| Not a direct fit | Other Lenovo models, different GPUs/ECs/Wi-Fi cards, or a Sequoia install without the WhateverXe-Graphics system components |
+
+Device paths, `_CRS → XCRS`, PEPD, PNLF, TPD0, CNVi and audio layout in this EFI are specific to this recorded machine. They are not a generic configuration for all 82NC systems.
 
 ## Download and complete the EFI
 
@@ -53,7 +144,7 @@ The target input stack requires an upstream [VoodooI2C commit `927797d`](https:/
 | [`Kexts`](EFI/OC/Kexts/) and [`ACPI`](EFI/OC/ACPI/) | The repository seed contains the distributable retained/custom files; the completion script retrieves missing upstream files. WhateverXe is updated to the December 1, 2026 build with `Wa_1409804808` and SHA-256 `79985c10…e725c9`; the S0ixStandby D0 build is unchanged. The 36 recorded items are checked after assembly against [active-files.sha256](active-files.sha256) |
 | [`EFI/OC/config.plist`](EFI/OC/config.plist) | Public sanitized configuration generated from [config.template.plist](config.template.plist). It is not the private configuration containing the original machine identity |
 | System-side TGLDmic package | [`downloads/TGLDmic-0.5.0-Siri-Fix.pkg`](downloads/TGLDmic-0.5.0-Siri-Fix.pkg) is an unsigned, HAL-only package; its source change is in [`patches/tgldmic-halsiri.patch`](patches/tgldmic-halsiri.patch) |
-| Source and verification materials | [ACPI DSL](acpi/), the [WhateverXe patch](patches/whateverxe-0.8.6-lenovo-82nc.patch), the [S0ixStandby patch](patches/s0ixstandby-wifi-d0.patch), [AX201 / AirportItlwm notes](docs/wifi-ax201-sequoia.md), [SHA256SUMS.txt](SHA256SUMS.txt), and related licenses |
+| Source and verification materials | [ACPI DSL](acpi/), the [EFI inventory](docs/efi-inventory.md), the [WhateverXe patch](patches/whateverxe-0.8.6-lenovo-82nc.patch), the [S0ixStandby patch](patches/s0ixstandby-wifi-d0.patch), [AX201 / AirportItlwm notes](docs/wifi-ax201-sequoia.md), [SHA256SUMS.txt](SHA256SUMS.txt), and related licenses |
 
 The DEBUG core plus RELEASE OpenCanopy combination preserves the provenance of the files that were found. It is not an upstream, all-RELEASE OpenCore distribution. To convert it to a complete OpenCore RELEASE set, replace `BOOTx64.efi`, `OpenCore.efi`, the OpenCore drivers, and Resources together, rerun `ocvalidate`, and repeat USB boot testing.
 
@@ -127,7 +218,7 @@ The plist specifies the complete load order. Child plugins appear in order withi
 | AirportItlwm | Sequoia 2.4.0 PR #44 alpha, merge `59cec91` | AX201 Wi-Fi CI build retrieved by the completion script (`fw: 77.563a6e92.0`); the extracted Mach-O is verified against [active-files.sha256](active-files.sha256). PR #44 is a test branch, not a stable release. [Technical notes](docs/wifi-ax201-sequoia.md) |
 | BrightnessKeys | 1.0.3 | Brightness keys. [BrightnessKeys](https://github.com/acidanthera/BrightnessKeys) |
 | AppleALC / TGLDmic | 1.9.8 / 0.5.0 | ALC287 audio and Intel digital microphone. [AppleALC](https://github.com/acidanthera/AppleALC) · [TGLDmic](https://github.com/labrouss/TGLDmic) |
-| VoodooI2CServices / VoodooGPIO / VoodooI2C / VoodooInput / VoodooI2CHID | Upstream commit `927797d` build | Target ELAN I²C HID touchpad stack, retrieved by the completion script from the manifest-pinned [Dortania build artifact](https://github.com/dortania/build-repo/releases/download/VoodooI2C-927797d/release.zip); it must not be described as or replaced by stable 2.9.1. [VoodooI2C `927797d`](https://github.com/VoodooI2C/VoodooI2C/commit/927797d) |
+| VoodooI2CServices / VoodooGPIO / VoodooI2C / VoodooInput / VoodooI2CHID | `CFBundleShortVersionString=2.9.1`, Dortania `927797d` build | Target ELAN I²C HID touchpad stack retrieved by the completion script from the manifest-pinned [Dortania build artifact](https://github.com/dortania/build-repo/releases/download/VoodooI2C-927797d/release.zip). Although the bundle version is 2.9.1, do not replace it with the stable 2.9.1 release binary. [VoodooI2C `927797d`](https://github.com/VoodooI2C/VoodooI2C/commit/927797d) |
 | ECEnabler | 1.0.6 | EC data access for battery reporting, retrieved by the completion script. [ECEnabler](https://github.com/1Revenger1/ECEnabler) |
 | IntelBluetoothFirmware / IntelBTPatcher / BlueToolFixup | 2.4.0 / 2.4.0 / 2.7.2 | AX201 Bluetooth components retrieved by the completion script. [IntelBluetoothFirmware](https://github.com/OpenIntelWireless/IntelBluetoothFirmware) · [BrcmPatchRAM](https://github.com/acidanthera/BrcmPatchRAM) |
 | S0ixStandby | 0.5.20, local D0 patch | Deep Idle and Wi-Fi PCI power-state recovery. [S0ixStandby](https://github.com/labrouss/S0ixStandby) |
@@ -162,6 +253,9 @@ make -C S0ixStandby SDK=/path/to/MacKernelSDK
 
 Copy `S0ixStandby/build/Release/S0ixStandby.kext` to the staged EFI. From `EFI/OC`, run `shasum -a 256 -c /path/to/active-files.sha256` to compare against the December 1 baseline files.
 
+
+The current `config.plist` contains 29 Kernel Add entries: 25 enabled and four disabled fallbacks. It uses `LauncherOption=Disabled` and writes Bluetooth initialization data, `prev-lang:kbd=en-US:0` and `run-efi-updater=No`. See the [EFI inventory and configuration](docs/efi-inventory.md).
+
 ## Patches and settings
 
 ```text
@@ -187,7 +281,7 @@ Use `iasl` to build the DSL files. The manifest records the original AML hashes.
 
 | Status | Function and evidence |
 | --- | --- |
-| **Release seed/script-completed profile: not boot-tested** | The exact active EFI was unavailable. The release seed must first run the completion script and obtain the target `927797d` VoodooI2C build. Even if every hash passes, the completed combination does not inherit the November 29, 2026 original USB EFI boot-validation result |
+| **Release seed/script-completed profile: not boot-tested as a whole** | The active EFI was successfully read and inventoried on December 1, 2026, but the release seed still requires the completion script and the target `927797d` VoodooI2C build. The assembled result does not inherit the full boot-validation result of either the active EFI or the November 29 original USB EFI |
 | **Original USB EFI: verified** | USB boot, expected WhateverXe UUID and boot arguments, 2880 × 1800 internal display at 90 Hz, and Metal 2 reported by macOS |
 | **Original USB EFI: verified** | The user confirmed the internal display and touchpad work. On AC power, the logs recorded one Deep Idle cycle of about 56 seconds with RenderWait enabled, and the user confirmed the display and touchpad worked after wake |
 | **Active EFI: one-pass verification, December 1, 2026** | Completed one internal-display off/on cycle with `-nopsr`. After wake, 14 minutes 36 seconds produced 0 new `Wait for VBL timed out`, 0 new GPU-progress/hardware errors and 0 new `Kernel_*.gpuRestart`. One scanline warning at display-off and one flip warning at wake did not cascade |
@@ -199,6 +293,59 @@ Use `iasl` to build the DSL files. The manifest records the original AML hashes.
 | **Pending** | HDMI and external-display reconnection and wake, Thunderbolt/USB4 hot plug, automatic brightness, DRM and prolonged video playback, AirPlay/Handoff/Universal Clipboard, FileVault, full SIP and macOS/Windows boot from the internal EFI with the USB drive removed |
 
 Focused source tests cover the retained CSB wake path, masked register writes, owner validation, invalid readback and existing ForceWake balance. Some Apple driver replay tests require specific original Mach-O inputs. [config.template.plist](config.template.plist) passes OpenCore 1.0.8 `ocvalidate`; this structural check does not mean that the repository reconstruction has completed a real boot test.
+
+
+## Change log
+
+### December 1, 2026 — AX201 Wi-Fi, EFI cleanup and status docs
+
+- Switched AirportItlwm to the PR #44 GitHub Actions build (`90d4c8e` + `7204c69`, test merge `59cec91`) with firmware `77.563a6e92.0`.
+- Fixed the phone hotspot `AutoJoinDisabled` state; Wi-Fi off/on recovered in 10.2 seconds and sleep/wake in about five seconds.
+- Persistently reduced saved networks from 32 to 14.
+- Added nested Actions ZIP extraction and download retries to `complete-efi.py`.
+- Organized the live EFI from 42 kext directories to 24 referenced bundles; moved 18 experiments and two ACPI files into Backups.
+- Added the [EFI inventory](docs/efi-inventory.md) and [AX201 / AirportItlwm notes](docs/wifi-ax201-sequoia.md).
+- Added the four disabled fallback entries, Bluetooth NVRAM initialization and `LauncherOption=Disabled` to the public config.
+
+### December 1, 2026 — PSR / VBL and WhateverXe
+
+- Added `-nopsr` and the WhateverXe RenderWait build containing `Wa_1409804808`.
+- One 14m36s post-wake observation had no new VBL timeout or GPU reset.
+- See [PSR / VBL notes](docs/psr-vbl-wake-fix.md).
+
+### November 29, 2026
+
+- Recorded the first bootable USB EFI, internal display, touchpad, Metal 2, Deep Idle and Wi-Fi D0 experiments.
+
+## FAQ
+
+### Wi-Fi networks are visible, but the hotspot does not auto-join
+
+Check System Settings → Wi-Fi → Details → Auto-Join. macOS may store a phone hotspot with `PersonalHotspot=True` and `AutoJoinDisabled=True`; the driver can be healthy while no join is attempted. A temporary CoreWLAN cache change may be restored by iCloud, so use System Settings or `networksetup`.
+
+### Why are AirDrop, Handoff and Universal Clipboard unavailable?
+
+The current AirportItlwm build does not expose `awdl0`. This is an unresolved driver limitation, not a normal Wi-Fi connectivity failure.
+
+### Why does a full Wi-Fi scan still take about nine seconds?
+
+This build improves auto-join and reconnect timing but does not include the unmerged `itlwm_scanout=360` scan-dwell patch. An immediate second scan returning `Resource busy` is a known symptom.
+
+### The GitHub Actions completion artifact fails to download
+
+`nightly.link` is a third-party proxy for GitHub Actions artifacts and may return a transient 500. The script retries; if it still fails, download the outer ZIP from the same CI run manually, name it `AirportItlwm-pr44.zip`, and run:
+
+```sh
+python3 scripts/complete-efi.py --archives /path/to/archives
+```
+
+### Why is the Release ZIP different from main?
+
+The existing `82nc-2026.12.01` asset predates `-nopsr`, PR #44 Wi-Fi and the EFI cleanup and has not been republished. Treat `main`, `config.template.plist` and the [EFI inventory](docs/efi-inventory.md) as current.
+
+### Can this EFI be shared as a ready-to-use download?
+
+No. Generate a unique SMBIOS, recheck ACPI/PCI paths for the target hardware, and install the matching WhateverXe-Graphics and TGLDmic system components. Never publish a config containing real `MLB`, serial number, UUID or ROM values.
 
 ## Agent checks and rollback
 
