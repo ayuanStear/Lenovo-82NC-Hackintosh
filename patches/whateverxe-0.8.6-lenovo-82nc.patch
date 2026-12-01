@@ -1,6 +1,32 @@
+diff --git a/README.md b/README.md
+index e130094..ce214d7 100644
+--- a/README.md
++++ b/README.md
+@@ -48,6 +48,8 @@ See [tested features and known issues](#tested-features-and-known-issues) for OS
+ 
+ ## Installation
+ 
++For the Lenovo 82NC, see the [OpenCore profile and rebuild instructions](profiles/lenovo-82nc/).
++
+ 1. Add Lilu 1.7.2 or later and `WhateverXe.kext` from the **RELEASE** ZIP to OpenCore, with WEX after Lilu. Install [AMFIAnchor](https://github.com/b00t0x/AMFIAnchor/releases/latest) and [`AMFIAnchorInjector.kext`](https://github.com/b00t0x/AMFIAnchor/tree/main/Injectors) as described in the [OpenCore instructions](https://github.com/b00t0x/AMFIAnchor/blob/main/README.md#install-with-opencore).
+ 2. Set `csr-active-config=03080000` (`0x803`) and apply the [configuration](#configuration).
+ 3. Boot the target macOS, install the latest [WhateverXe Graphics pkg](https://github.com/b00t0x/WhateverXe-Graphics/releases), then restart. [Package installation and removal](https://github.com/b00t0x/WhateverXe-Graphics#install).
+diff --git a/README_ja.md b/README_ja.md
+index 4f4ff32..99edcd1 100644
+--- a/README_ja.md
++++ b/README_ja.md
+@@ -48,6 +48,8 @@ OS別の範囲と表示構成は[動作確認済みの機能と既知の問題](
+ 
+ ## インストール
+ 
++Lenovo 82NC については、[OpenCore 設定と再構築手順（中国語）](profiles/lenovo-82nc/)を参照してください。
++
+ 1. Lilu 1.7.2以降と**RELEASE** ZIPの`WhateverXe.kext`をOpenCoreに追加し、WEXはLiluの後に設定します。[OpenCoreの設定手順](https://github.com/b00t0x/AMFIAnchor/blob/main/README.md#install-with-opencore)に従い、[AMFIAnchor](https://github.com/b00t0x/AMFIAnchor/releases/latest)と[`AMFIAnchorInjector.kext`](https://github.com/b00t0x/AMFIAnchor/tree/main/Injectors)を導入します。
+ 2. `csr-active-config=03080000`（`0x803`）と、[設定](#設定)を適用します。
+ 3. 対象macOSを起動して最新版の[WhateverXe Graphics pkg](https://github.com/b00t0x/WhateverXe-Graphics/releases)を導入し、再起動します。[pkgの導入・削除手順](https://github.com/b00t0x/WhateverXe-Graphics/blob/main/README_ja.md#インストール)。
 diff --git a/WhateverXe/kern_inputwake.cpp b/WhateverXe/kern_inputwake.cpp
 new file mode 100644
-index 0000000000000000000000000000000000000000..40869dff18e87f4f7e3a97f7aac411c6d62451fb
+index 0000000..40869df
 --- /dev/null
 +++ b/WhateverXe/kern_inputwake.cpp
 @@ -0,0 +1,287 @@
@@ -293,7 +319,7 @@ index 0000000000000000000000000000000000000000..40869dff18e87f4f7e3a97f7aac411c6
 +} // namespace WEXInputWake
 diff --git a/WhateverXe/kern_inputwake.hpp b/WhateverXe/kern_inputwake.hpp
 new file mode 100644
-index 0000000000000000000000000000000000000000..54d0c93f720d972618e085caa27c2ca66518da53
+index 0000000..54d0c93
 --- /dev/null
 +++ b/WhateverXe/kern_inputwake.hpp
 @@ -0,0 +1,5 @@
@@ -303,7 +329,7 @@ index 0000000000000000000000000000000000000000..54d0c93f720d972618e085caa27c2ca6
 +void init();
 +}
 diff --git a/WhateverXe/kern_start.cpp b/WhateverXe/kern_start.cpp
-index cad9c768b4880351e37633f911789b068a059dcd..91c685d784240e58d8bb3a796b655beb32305444 100644
+index cad9c76..91c685d 100644
 --- a/WhateverXe/kern_start.cpp
 +++ b/WhateverXe/kern_start.cpp
 @@ -10,6 +10,7 @@
@@ -323,7 +349,7 @@ index cad9c768b4880351e37633f911789b068a059dcd..91c685d784240e58d8bb3a796b655beb
  	}
  };
 diff --git a/WhateverXe/kern_tgl_csb.hpp b/WhateverXe/kern_tgl_csb.hpp
-index 3b008a0df18a27e93bc4e0d496c1fe4f416636a4..1ced3f8872b4a9aa9b6dd9571e80d22d987bf336 100644
+index 3b008a0..1ced3f8 100644
 --- a/WhateverXe/kern_tgl_csb.hpp
 +++ b/WhateverXe/kern_tgl_csb.hpp
 @@ -10,6 +10,152 @@ constexpr uint32_t Capacity = 12;
@@ -507,7 +533,7 @@ index 3b008a0df18a27e93bc4e0d496c1fe4f416636a4..1ced3f8872b4a9aa9b6dd9571e80d22d
  // must not sleep while an interrupt lock is held. Both a time limit and a poll
  // limit bound retry; this is at most ten 1us delays, not a wall-clock guarantee.
 diff --git a/WhateverXe/kern_tgl_port_map.hpp b/WhateverXe/kern_tgl_port_map.hpp
-index e05624dfcd2253f9894085397eb3eb0ed12e629e..27d460a4a93dc7301b98f3c9dc478b857055fcc2 100644
+index e05624d..27d460a 100644
 --- a/WhateverXe/kern_tgl_port_map.hpp
 +++ b/WhateverXe/kern_tgl_port_map.hpp
 @@ -167,6 +167,19 @@ struct TGLTypeCPort {
@@ -532,7 +558,7 @@ index e05624dfcd2253f9894085397eb3eb0ed12e629e..27d460a4a93dc7301b98f3c9dc478b85
  
 diff --git a/WhateverXe/kern_tgl_s0_evidence.hpp b/WhateverXe/kern_tgl_s0_evidence.hpp
 new file mode 100644
-index 0000000000000000000000000000000000000000..92e0619bcc75cdecc7ba5dd6f060371227aaac3b
+index 0000000..92e0619
 --- /dev/null
 +++ b/WhateverXe/kern_tgl_s0_evidence.hpp
 @@ -0,0 +1,60 @@
@@ -597,7 +623,7 @@ index 0000000000000000000000000000000000000000..92e0619bcc75cdecc7ba5dd6f0603712
 +}
 +#endif
 diff --git a/WhateverXe/kern_xe.cpp b/WhateverXe/kern_xe.cpp
-index 7385f27cf08fb2cbcee04dba965dbef8efbe9380..e5e1fbc87a82c8102000651065dd51902e4f21a8 100644
+index 7385f27..b9cc175 100644
 --- a/WhateverXe/kern_xe.cpp
 +++ b/WhateverXe/kern_xe.cpp
 @@ -101,6 +101,7 @@ void endTGLBootMode(void *path) {
@@ -645,7 +671,34 @@ index 7385f27cf08fb2cbcee04dba965dbef8efbe9380..e5e1fbc87a82c8102000651065dd5190
  uint32_t tglRecoveryCalls {}, tglRecoveryReturns {};
  uint64_t tglRecoveryRecords[16][16] {};
  TGLRecovery::StampOps tglRecoveryStamp {};
-@@ -3162,7 +3186,7 @@ struct ComboClockTransaction {
+@@ -489,6 +513,7 @@ bool tglCCSAlignmentSerialize(void *,void *,OSSerialize *serializer) {
+ // r137 one-time MMIO write, this follows the context that will render.
+ uintptr_t tglCPSAllocate {},tglCPSCPUAddress {},tglCPSGPUAddress {};
+ uintptr_t tglCPSRestoreOriginal {},tglCPSRestoreCaller {};
++static bool tglDisablePushConstantDereferenceHold {};
+ static bool tglContextCacheEnabled;
+ static uintptr_t tglContextCacheInitOriginal;
+ static bool tglAlderLakeNGoldenRestore(void *context);
+@@ -529,7 +554,17 @@ static bool tglCPSPrepare(void *owner) {
+  // complete TGL timer value after every context restore; no read/modify/write.
+  // r160: Wa_1606931601, masked EU early-read disable. Existing multicast
+  // steering is retained; this adds no CPU MMIO write or synchronization wait.
+- const uint32_t batch[] {0,0x11000005,0x7304,0x02000200,0x6604,0xE0040000,0xE4F4,0x40004000,0x05000000};
++ // Wa_1409804808 disables push-constant dereference hold on Tiger Lake.
++ // Carry bit 8 in the existing masked ROW_CHICKEN2 context write so
++ // restoring a context reapplies it alongside the early-read workaround.
++ constexpr uint32_t earlyReadDisable=1U<<14;
++ constexpr uint32_t pushConstantHoldDisable=1U<<8;
++ const uint32_t rowChicken2=earlyReadDisable |
++     (tglDisablePushConstantDereferenceHold ? pushConstantHoldDisable : 0);
++ const uint32_t batch[] {
++  0,0x11000005,0x7304,0x02000200,0x6604,0xE0040000,
++  0xE4F4,(rowChicken2<<16)|rowChicken2,0x05000000
++ };
+  bzero(cpu,extent);memcpy(cpu,batch,sizeof(batch));
+  if(tglContextCacheEnabled)TGLContextCache::batch(cpu);
+  // Publish CPU writes before first GPU use, independent of LLC policy.
+@@ -3162,7 +3197,7 @@ struct ComboClockTransaction {
      XELPComboClock::ClockAllocation allocation;
      XELPComboClock::ClockTranslation translation;
      XELPComboClock::ClockSnapshot before;
@@ -654,7 +707,7 @@ index 7385f27cf08fb2cbcee04dba965dbef8efbe9380..e5e1fbc87a82c8102000651065dd5190
  } comboClockTransaction;
  static bool comboClockAccess(void *access) {
      auto &t=comboClockTransaction;
-@@ -3433,6 +3457,273 @@ uint32_t tglAUXCounts[9] {};
+@@ -3433,6 +3468,273 @@ uint32_t tglAUXCounts[9] {};
  // copies software records only; it never enters native mode/power or MMIO.
  TGLAUXRecord tglAUXControl[9][64] {};
  uint32_t tglAUXControlCounts[9] {};
@@ -928,7 +981,7 @@ index 7385f27cf08fb2cbcee04dba965dbef8efbe9380..e5e1fbc87a82c8102000651065dd5190
  
  static void tglComboAUXDecisionRecord(uint32_t *word) {
   if(!tglAUXLock)return;
-@@ -3514,7 +3805,8 @@ static bool tglTransitionRegister(unsigned long reg) {
+@@ -3514,7 +3816,8 @@ static bool tglTransitionRegister(unsigned long reg) {
   return reg==0x45400 || reg==0x45404 || reg==0x45408 || reg==0x4540C || reg==0x45450 || reg==0x45454 ||
    reg==0x45440 || reg==0x45444 || reg==0x164280 || reg==0x46010 || reg==0x46014 ||
    (reg>=0x162000 && reg<0x163000) || (reg>=0x6C000 && reg<0x6D000) ||
@@ -938,7 +991,7 @@ index 7385f27cf08fb2cbcee04dba965dbef8efbe9380..e5e1fbc87a82c8102000651065dd5190
    reg==0x64000 || reg==0x64100 || reg==0x46140 || reg==0x46144 ||
    reg==0x60400 || reg==0x61400 || reg==0x60540 || reg==0x61540 ||
    (reg>=0x163880 && reg<=0x1638A4) || reg==0x1638C0 ||
-@@ -3605,7 +3897,9 @@ static bool tglDPCDSerialize(void *, void *, OSSerialize *serializer) {
+@@ -3605,7 +3908,9 @@ static bool tglDPCDSerialize(void *, void *, OSSerialize *serializer) {
  }
  
  void tglAUXRecord(void *port, uint32_t event, bool done, uint32_t result,
@@ -949,7 +1002,7 @@ index 7385f27cf08fb2cbcee04dba965dbef8efbe9380..e5e1fbc87a82c8102000651065dd5190
  	if (!tglAUXLock || !port) return;
  	auto bytes = static_cast<uint8_t *>(port);
  	auto config = *reinterpret_cast<uint32_t **>(bytes + 0x548);
-@@ -3623,15 +3917,19 @@ void tglAUXRecord(void *port, uint32_t event, bool done, uint32_t result,
+@@ -3623,15 +3928,19 @@ void tglAUXRecord(void *port, uint32_t event, bool done, uint32_t result,
  	w[7] = a; w[8] = b;
  	w[9] = *reinterpret_cast<uint32_t *>(bytes + 0x594);
  	w[24] = header; w[25] = packet;
@@ -970,7 +1023,7 @@ index 7385f27cf08fb2cbcee04dba965dbef8efbe9380..e5e1fbc87a82c8102000651065dd5190
   if(event==1 || event>=5) {
    const auto control=++tglAUXControlCounts[ddi];
    tglAUXControl[ddi][(control-1)%64]=record;
-@@ -3643,6 +3941,14 @@ void tglAUXRecord(void *port, uint32_t event, bool done, uint32_t result,
+@@ -3643,6 +3952,14 @@ void tglAUXRecord(void *port, uint32_t event, bool done, uint32_t result,
  // in ring order. Existing MEM1 records carry timestamp/sequence and mode.
  // event7=provider probe, 8=mode-lock wait, 9=parent PG get/put boundary
  // (a=PG refs, b=AUX refs, header=extra refs, packet=1 get/0 put).
@@ -985,7 +1038,7 @@ index 7385f27cf08fb2cbcee04dba965dbef8efbe9380..e5e1fbc87a82c8102000651065dd5190
  static bool tglAUXControlSerialize(void *,void *reference,OSSerialize *serializer) {
   const auto ddi=reinterpret_cast<uintptr_t>(reference);
   if(ddi>=9 || !tglAUXLock)return false;
-@@ -3772,6 +4078,7 @@ extern "C" __attribute__((noinline, used)) void tglHostLoadSnapshot(void *owner,
+@@ -3772,6 +4089,7 @@ extern "C" __attribute__((noinline, used)) void tglHostLoadSnapshot(void *owner,
   memcpy(&ptr,d+0x25,4);memcpy(&csb,d+0x29,4);
   if (sq<0x510 || (sq|load|ptr|csb)&3 || sq>tglHost.barSize-64 || load>tglHost.barSize-4 ||
    ptr>tglHost.barSize-4 || csb>tglHost.barSize-0x80) return;
@@ -993,7 +1046,7 @@ index 7385f27cf08fb2cbcee04dba965dbef8efbe9380..e5e1fbc87a82c8102000651065dd5190
   const auto thread=reinterpret_cast<uintptr_t>(current_thread());
   const uint32_t wakeRegs[] {0xA188,0x130044,0xA278,0xD84,0xA540,0xD50,0xA560,0xD70};
   if (before) {
-@@ -4655,6 +4962,8 @@ bool XE::isIntelProvider(size_t index) const {
+@@ -4655,6 +4973,8 @@ bool XE::isIntelProvider(size_t index) const {
      return requiresIntelProvider() && kextAppleIntelTGLCompat.loadIndex==index;
  }
  
@@ -1002,7 +1055,7 @@ index 7385f27cf08fb2cbcee04dba965dbef8efbe9380..e5e1fbc87a82c8102000651065dd5190
  bool XE::processKext(KernelPatcher &patcher, size_t index, mach_vm_address_t address, size_t size) {
      // No full donor patch set or native display/GT dispatcher in this stage.
      if(adlpLoadOnly) {
-@@ -4662,6 +4971,8 @@ bool XE::processKext(KernelPatcher &patcher, size_t index, mach_vm_address_t add
+@@ -4662,6 +4982,8 @@ bool XE::processKext(KernelPatcher &patcher, size_t index, mach_vm_address_t add
              return processADLPLoadOnly(patcher,index,address,size);
          return false;
      }
@@ -1011,7 +1064,7 @@ index 7385f27cf08fb2cbcee04dba965dbef8efbe9380..e5e1fbc87a82c8102000651065dd5190
      if(isIntelProvider(index)) {
          const auto probe=patcher.solveSymbol<mach_vm_address_t>(index,"__ZN17AppleIntelPortHAL13probePortModeEv",address,size);
          patcher.clearError();
-@@ -12457,7 +12768,11 @@ bool XE::processTGLAccelerator(KernelPatcher &patcher, size_t index, mach_vm_add
+@@ -12457,7 +12779,11 @@ bool XE::processTGLAccelerator(KernelPatcher &patcher, size_t index, mach_vm_add
  				const uint8_t loadBlock[] {0x48,0x8B,0x7B,0x10,0x48,0x8B,0x4B,0x28,0x48,0x8B,0x87,0x40,0x12,0x00,0x00,0x31,0xD2,0x8D,0x34,0xD5,0x00,0x00,0x00,0x00,0x03,0x71,0x19,0x8B,0x5C,0xD5,0xC0,0x89,0x1C,0x30,0x8B,0x5C,0xD5,0xC4,0x89,0x5C,0x30,0x04,0x48,0x85,0xD2,0xBA,0x01,0x00,0x00,0x00,0x74,0xDD,0x8B,0x49,0x1D,0xC7,0x04,0x08,0x01,0x00,0x00,0x00,0xF6,0x87,0x72,0x0F,0x00,0x00,0x20};
  				auto loadSite=reinterpret_cast<uint8_t *>(address+0x3AA02);
  				hostOK=hostOK && size>0x3AA47 && !memcmp(loadSite,loadBlock,sizeof(loadBlock));
@@ -1024,7 +1077,7 @@ index 7385f27cf08fb2cbcee04dba965dbef8efbe9380..e5e1fbc87a82c8102000651065dd5190
                  // Qualify the complete parent bank owner, its native bank0
                  // readers and service consumer before installing retry ownership.
                  if(hostOK) {
-@@ -12510,7 +12825,25 @@ bool XE::processTGLAccelerator(KernelPatcher &patcher, size_t index, mach_vm_add
+@@ -12510,7 +12836,25 @@ bool XE::processTGLAccelerator(KernelPatcher &patcher, size_t index, mach_vm_add
  				IORegistryEntry::getRegistryRoot()->setProperty("TGLHostObservationRouted",hostOK);
  				patcher.clearError();
  				if (hostOK)
@@ -1051,7 +1104,19 @@ index 7385f27cf08fb2cbcee04dba965dbef8efbe9380..e5e1fbc87a82c8102000651065dd5190
  			}
              if(adlnDetected && checkKernelArgument("-wex-adln-qtrace")) {
               const char *create="__ZN19IGAccelCommandQueue29createHardwareContextIfNeededEh";
-@@ -13423,6 +13756,24 @@ bool XE::processFramebufferDonorRuntime(KernelPatcher &patcher,size_t index,mach
+@@ -12781,6 +13125,11 @@ bool XE::processTGLAccelerator(KernelPatcher &patcher, size_t index, mach_vm_add
+ 			}
+ 			patcher.clearError();
+ 			IORegistryEntry::getRegistryRoot()->setProperty("TGLCPSColorPipeReady",cpsOK);
++			tglDisablePushConstantDereferenceHold=cpsOK && tglActive &&
++				xeProfile.identity==0x9A498086 && xeProfile.revision==3 && !xeProfile.overridden() &&
++				XELP::kernelOS(version)==XELP::OS::Sequoia;
++			IORegistryEntry::getRegistryRoot()->setProperty("TGLPushConstantHoldWorkaroundReady",
++				tglDisablePushConstantDereferenceHold);
+ 			// Linux Gen12 Wa_18022495364: an INDIRECT_CTX cache invalidation,
+ 			// distinct from ring PIPE_CONTROL. Keep the per-context batch intact.
+ 			bool contextCacheOK=!contextCacheRequested;
+@@ -13423,6 +13772,24 @@ bool XE::processFramebufferDonorRuntime(KernelPatcher &patcher,size_t index,mach
   return framebufferDonorRuntimeReady;
  }
  
@@ -1076,7 +1141,7 @@ index 7385f27cf08fb2cbcee04dba965dbef8efbe9380..e5e1fbc87a82c8102000651065dd5190
  bool XE::processKextFull(KernelPatcher &patcher, size_t index, mach_vm_address_t address, size_t size) {
  	if (adlnRequested || adlnDetected) {
  		if (!adlnDetected || !adlnNativeRequested || !adlnNativeReady || !tglActive ||
-@@ -13839,6 +14190,11 @@ bool XE::processKextFull(KernelPatcher &patcher, size_t index, mach_vm_address_t
+@@ -13839,6 +14206,11 @@ bool XE::processKextFull(KernelPatcher &patcher, size_t index, mach_vm_address_t
  				IORegistryEntry::getRegistryRoot()->setProperty("TGLRetainedHook", bool(tglRetainedModeCaller));
  				patcher.clearError();
  			}
@@ -1088,7 +1153,7 @@ index 7385f27cf08fb2cbcee04dba965dbef8efbe9380..e5e1fbc87a82c8102000651065dd5190
  
  			{
  				tglStreamLock = IOSimpleLockAlloc();
-@@ -14087,7 +14443,7 @@ bool XE::processKextFull(KernelPatcher &patcher, size_t index, mach_vm_address_t
+@@ -14087,7 +14459,7 @@ bool XE::processKextFull(KernelPatcher &patcher, size_t index, mach_vm_address_t
              }
  			tglAUXLock = IOSimpleLockAlloc();
  			tglDisplayTraceEnabled=checkKernelArgument("-wex-display-trace");
@@ -1097,7 +1162,7 @@ index 7385f27cf08fb2cbcee04dba965dbef8efbe9380..e5e1fbc87a82c8102000651065dd5190
  			if (tglConnectionLock) {
  				KernelPatcher::RouteRequest link("__ZN14AppleIntelPort15checkLinkStatusEv",
  					wrapTGLCheckLinkStatus, orgTGLCheckLinkStatus);
-@@ -14131,6 +14487,8 @@ bool XE::processKextFull(KernelPatcher &patcher, size_t index, mach_vm_address_t
+@@ -14131,6 +14503,8 @@ bool XE::processKextFull(KernelPatcher &patcher, size_t index, mach_vm_address_t
                  }
  				if (ready) tglClockOffCaller = address + 0x4D990;
  				IORegistryEntry::getRegistryRoot()->setProperty("TGLClockOrderReady", ready);
@@ -1106,7 +1171,7 @@ index 7385f27cf08fb2cbcee04dba965dbef8efbe9380..e5e1fbc87a82c8102000651065dd5190
  			}
  			{
  				KernelPatcher::SolveRequest symbols[] {
-@@ -14145,6 +14503,13 @@ bool XE::processKextFull(KernelPatcher &patcher, size_t index, mach_vm_address_t
+@@ -14145,6 +14519,13 @@ bool XE::processKextFull(KernelPatcher &patcher, size_t index, mach_vm_address_t
  					tglAUXParentReady = patcher.routeMultiple(index, routes, arrsize(routes), address, size);
  				}
  				IORegistryEntry::getRegistryRoot()->setProperty("TGLWEGAUXParentPower", tglAUXParentReady);
@@ -1120,7 +1185,7 @@ index 7385f27cf08fb2cbcee04dba965dbef8efbe9380..e5e1fbc87a82c8102000651065dd5190
  				patcher.clearError();
  			}
     // Resolve the base setter, never the HAL setter with fixed FIA writes.
-@@ -14845,6 +15210,41 @@ void XE::wrapADLSPanelPWMEnable(void *access) {
+@@ -14845,6 +15226,41 @@ void XE::wrapADLSPanelPWMEnable(void *access) {
   wrapTGLRegisterWrite(access,0xC8250,value);
  }
  
@@ -1162,7 +1227,7 @@ index 7385f27cf08fb2cbcee04dba965dbef8efbe9380..e5e1fbc87a82c8102000651065dd5190
  bool XE::wrapTGLPanelPowerProperty(IORegistryEntry *framebuffer, const char *, OSObject *value) {
   if(framebuffer)return framebuffer->setProperty("AAPL,LCD-PowerState-ON",value);
   static uint32_t skipped {};
-@@ -15128,6 +15528,26 @@ bool XE::wrapTGLFramebufferStart(IOService *that, IOService *provider) {
+@@ -15128,6 +15544,26 @@ bool XE::wrapTGLFramebufferStart(IOService *that, IOService *provider) {
   if(auto live=OSSerializer::forTarget(nullptr,tglComboAUXDecisionSerialize)) {
    IORegistryEntry::getRegistryRoot()->setProperty("WhateverXeComboAUXDecisions",live);live->release();
   }
@@ -1189,7 +1254,7 @@ index 7385f27cf08fb2cbcee04dba965dbef8efbe9380..e5e1fbc87a82c8102000651065dd5190
   for(uintptr_t ddi=0;ddi<=8;++ddi) {
    if(ddi==2)continue; // TGL combo A/B and TC D..I; no combo C.
    if(auto live=OSSerializer::forTarget(nullptr,tglAUXLiveSerialize,reinterpret_cast<void *>(ddi))) {
-@@ -15904,6 +16324,8 @@ void XE::wrapTGLHostIRQClassEnable(void *bridge) {
+@@ -15904,6 +16340,8 @@ void XE::wrapTGLHostIRQClassEnable(void *bridge) {
   auto owner=*reinterpret_cast<void **>(static_cast<uint8_t *>(bridge)+0x10);
   auto r=owner && owner==tglHost.owner ? tglFBIRQBegin(5,callbackXE->tglObservationController,
    reinterpret_cast<uintptr_t>(bridge),reinterpret_cast<uintptr_t>(__builtin_return_address(0))) : nullptr;
@@ -1198,7 +1263,7 @@ index 7385f27cf08fb2cbcee04dba965dbef8efbe9380..e5e1fbc87a82c8102000651065dd5190
   xelpIRQStop(bridge); // Join the previous epoch before native resets its latch/masks.
   if(!xelpIRQBind(bridge)) {
    IORegistryEntry::getRegistryRoot()->setProperty("XELPVideoIRQReady",false);
-@@ -15911,16 +16333,26 @@ void XE::wrapTGLHostIRQClassEnable(void *bridge) {
+@@ -15911,16 +16349,26 @@ void XE::wrapTGLHostIRQClassEnable(void *bridge) {
   }
   FunctionCast(wrapTGLHostIRQClassEnable,callbackXE->orgTGLHostIRQClassEnable)(bridge);
   xelpIRQStart(bridge);
@@ -1225,7 +1290,7 @@ index 7385f27cf08fb2cbcee04dba965dbef8efbe9380..e5e1fbc87a82c8102000651065dd5190
   tglFBIRQEnd(r,0);
  }
  
-@@ -15968,7 +16400,7 @@ void XE::wrapTGLHostSWInterrupt(void *streamer,void *source,int count) {
+@@ -15968,7 +16416,7 @@ void XE::wrapTGLHostSWInterrupt(void *streamer,void *source,int count) {
  struct TGLFatalLogStorage {
   volatile uint32_t claimed {};
   struct {
@@ -1234,7 +1299,7 @@ index 7385f27cf08fb2cbcee04dba965dbef8efbe9380..e5e1fbc87a82c8102000651065dd5190
    struct {char detail[1400],boundary[1400],preStart[640];} guc;
   } bytes {};
   bool claim() {return __sync_bool_compare_and_swap(&claimed,0,1);}
-@@ -16023,6 +16455,7 @@ bool tglCSB12Enabled {false};
+@@ -16023,6 +16471,7 @@ bool tglCSB12Enabled {false};
  struct TGLCSBEngine {
   void *streamer {};
   TGLCSB::State state;
@@ -1242,7 +1307,7 @@ index 7385f27cf08fb2cbcee04dba965dbef8efbe9380..e5e1fbc87a82c8102000651065dd5190
   bool hardwareReady {false};
   uint64_t consumed {}, retries {}, fallback {}, resets {}, lastRaw {};
   uint32_t modeAtInit {UINT32_MAX};
-@@ -16052,9 +16485,18 @@ struct TGLCSBIO {
+@@ -16052,9 +16501,18 @@ struct TGLCSBIO {
   }
   ~TGLCSBIO() { if (awake) tglCSBForceWake[wakeVariant](owner,false,7); }
   void acquire() { if (!awake) {tglCSBForceWake[wakeVariant](owner,true,7);awake=true;} }
@@ -1264,7 +1329,7 @@ index 7385f27cf08fb2cbcee04dba965dbef8efbe9380..e5e1fbc87a82c8102000651065dd5190
   }
   void readFence() { __asm__ volatile("lfence" ::: "memory"); }
   uint64_t readEntry(uint32_t i) { return *reinterpret_cast<volatile uint64_t *>(hwsp+0x40+i*8); }
-@@ -16078,12 +16520,247 @@ struct TGLCSBIO {
+@@ -16078,12 +16536,247 @@ struct TGLCSBIO {
   }
  };
  
@@ -1515,7 +1580,7 @@ index 7385f27cf08fb2cbcee04dba965dbef8efbe9380..e5e1fbc87a82c8102000651065dd5190
   *reinterpret_cast<uint32_t *>(io.streamer+0x1C04)=engine.state.head;
   engine.hardwareReady=true;++engine.resets;
  }
-@@ -16109,7 +16786,64 @@ bool tglCSBSerialize(void *,void *,OSSerialize *serializer) {
+@@ -16109,7 +16802,64 @@ bool tglCSBSerialize(void *,void *,OSSerialize *serializer) {
  }
  }
  
@@ -1581,7 +1646,7 @@ index 7385f27cf08fb2cbcee04dba965dbef8efbe9380..e5e1fbc87a82c8102000651065dd5190
   KernelPatcher::RouteRequest routes[] {
    {"__ZN26IGHardwareCommandStreamer54initEP22IOGraphicsAccelerator2P10IOWorkLoopP12IGScheduler510IGHwCsType",wrapTGLCSBInit,orgTGLCSBInit},
    {"__ZN26IGHardwareCommandStreamer511resetOnWakeEv",wrapTGLCSBWake,orgTGLCSBWake},
-@@ -16137,69 +16871,153 @@ bool XE::installTGLCSB12(KernelPatcher &patcher,size_t index,mach_vm_address_t a
+@@ -16137,69 +16887,153 @@ bool XE::installTGLCSB12(KernelPatcher &patcher,size_t index,mach_vm_address_t a
    auto p=patcher.solveSymbol<mach_vm_address_t>(index,wake[i],address,size);
    ok=ok && p==address+wakeOffsets[i];tglCSBForceWake[i]=reinterpret_cast<TGLCSBForceWake>(p);
   }
@@ -1780,7 +1845,7 @@ index 7385f27cf08fb2cbcee04dba965dbef8efbe9380..e5e1fbc87a82c8102000651065dd5190
    e.streamer=streamer;e.hardwareReady=false;
    io.writeTail(TGLCSB::ResetIndex);
    for (unsigned i=0;i<TGLCSB::Capacity;++i) io.writeEntry(i,TGLCSB::Sentinel);
-@@ -16208,17 +17026,97 @@ bool XE::wrapTGLCSBInit(void *streamer,void *owner,void *loop,void *scheduler,un
+@@ -16208,17 +17042,97 @@ bool XE::wrapTGLCSBInit(void *streamer,void *owner,void *loop,void *scheduler,un
   }
   return ok;
  }
@@ -1879,7 +1944,7 @@ index 7385f27cf08fb2cbcee04dba965dbef8efbe9380..e5e1fbc87a82c8102000651065dd5190
    const auto event=TGLCSB::classify(sample.raw);const auto entry=TGLCSB::legacyEntry(event);
    engine.lastRaw=sample.raw;engine.retries+=sample.retries;
    engine.fallback+=sample.source==TGLCSB::Source::MMIO;
-@@ -16254,6 +17152,21 @@ void XE::wrapTGLCSBProcess(void *streamer,uint32_t flags) {
+@@ -16254,6 +17168,21 @@ void XE::wrapTGLCSBProcess(void *streamer,uint32_t flags) {
    if (TGLCSB::nativeSemaphoreWait(event) &&
        (*reinterpret_cast<uint32_t *>(io.owner+0x1190)&0x18000))
     return false; // Native dependency retention is disabled; do not lose work.
@@ -1901,7 +1966,7 @@ index 7385f27cf08fb2cbcee04dba965dbef8efbe9380..e5e1fbc87a82c8102000651065dd5190
    if (handler==2) {
     // r93 faulted at donor3C612: the second work item was null, after the
     // donor's validator had checked only the FIRST item. Keep this fatal but
-@@ -16266,6 +17179,10 @@ void XE::wrapTGLCSBProcess(void *streamer,uint32_t flags) {
+@@ -16266,6 +17195,10 @@ void XE::wrapTGLCSBProcess(void *streamer,uint32_t flags) {
     }
    }
    tglCSBMethods[handler](streamer,&entry);
@@ -1912,7 +1977,7 @@ index 7385f27cf08fb2cbcee04dba965dbef8efbe9380..e5e1fbc87a82c8102000651065dd5190
    if (record) {
     // Existing fixed history: native return and resulting banks, no MMIO/wait.
     uint64_t banks[12];tglHostBanks(io.streamer,banks);
-@@ -16810,6 +17727,34 @@ void XE::wrapTGLHostCSB(void *streamer,uint32_t *entry,uint32_t *index) {
+@@ -16810,6 +17743,34 @@ void XE::wrapTGLHostCSB(void *streamer,uint32_t *entry,uint32_t *index) {
  
  // Both routes run only AFTER the native validator has rejected list state.
  // Preserve failure, enriching the persisted panic rather than suppressing it.
@@ -1947,7 +2012,7 @@ index 7385f27cf08fb2cbcee04dba965dbef8efbe9380..e5e1fbc87a82c8102000651065dd5190
  static void tglHostCSBFatal(const char *reason,const uint32_t *entry,void *failedStreamer) {
   if(!tglFatalLogStorage.claim())PANIC("igfx","concurrent CSB fatal: %s entry=%x:%x",reason,entry?entry[1]:0,entry?entry[0]:0);
   uint64_t before=0,writes=0,immediate=0,finalBad=0;
-@@ -16818,6 +17763,10 @@ static void tglHostCSBFatal(const char *reason,const uint32_t *entry,void *faile
+@@ -16818,6 +17779,10 @@ static void tglHostCSBFatal(const char *reason,const uint32_t *entry,void *faile
    before+=r.q[5];writes+=r.q[10];immediate+=r.q[11];finalBad+=r.q[12];
   }
   auto &trail=tglFatalLogStorage.bytes.csb.trail;size_t used=0;uint32_t kept=0;uint64_t streamer=reinterpret_cast<uintptr_t>(failedStreamer);
@@ -1958,7 +2023,7 @@ index 7385f27cf08fb2cbcee04dba965dbef8efbe9380..e5e1fbc87a82c8102000651065dd5190
   // Locate this failure's streamer, then retain its history across interrupt
   // threads. Fixed records are read only here, after the native fatal decision.
   for (uint32_t i=tglHost.csbs<arrsize(tglHost.csb) ? tglHost.csbs : arrsize(tglHost.csb);i && kept<6;--i) {
-@@ -16872,8 +17821,8 @@ static void tglHostCSBFatal(const char *reason,const uint32_t *entry,void *faile
+@@ -16872,8 +17837,8 @@ static void tglHostCSBFatal(const char *reason,const uint32_t *entry,void *faile
    const auto &s=tglHost.submit[i-1];
    if (__atomic_load_n(&s.ready,__ATOMIC_ACQUIRE) && s.q[1]==streamer && s.q[47]==97) {wake=s.q;break;}
   }
@@ -1969,7 +2034,7 @@ index 7385f27cf08fb2cbcee04dba965dbef8efbe9380..e5e1fbc87a82c8102000651065dd5190
    tglHost.submits,tglHost.waits,tglHost.csbs,tglHost.loads,tglHost.irqCount[0],tglHost.irqCount[1],tglHost.irqCount[2],submitted ? submit.q[28] : UINT64_MAX,
    submitted ? submit.q[35] : UINT64_MAX,submitted ? submit.q[42] : UINT64_MAX,
    wake ? wake[48] : UINT64_MAX,wake ? wake[49] : UINT64_MAX,wake ? wake[114] : UINT64_MAX,latestLoad!=nullptr,
-@@ -16922,10 +17871,21 @@ void XE::wrapTGLHostSubmit(void *streamer,uint32_t flags) {
+@@ -16922,10 +17887,21 @@ void XE::wrapTGLHostSubmit(void *streamer,uint32_t flags) {
     PANIC("igfx","AlderLakeN native request rejected: standalone IRQ source is not enabled");
   }
   uint8_t *renderWakeOwner=nullptr;
@@ -1992,7 +2057,7 @@ index 7385f27cf08fb2cbcee04dba965dbef8efbe9380..e5e1fbc87a82c8102000651065dd5190
    uint64_t nativeFlags;memcpy(&nativeFlags,io.owner+0x1190,sizeof(nativeFlags));
    // Gen12 RCS SQ/LOAD require render forcewake. Use the same refcounted API
    // as native submitExecList (3A878/3AA50), independently of flags40. The
-@@ -18094,8 +19054,16 @@ void XE::wrapTGLEnableAUXPower(void *power, uint32_t ddi) {
+@@ -18094,8 +19070,16 @@ void XE::wrapTGLEnableAUXPower(void *power, uint32_t ddi) {
  	if (self->tglAUXParentEligible(ddi) && !self->tglAUXParentOwner)
  		self->tglAUXParentOwner = power;
  	const bool hold = self->tglAUXParentEligible(ddi) && self->tglAUXParentOwner == power;
@@ -2010,7 +2075,7 @@ index 7385f27cf08fb2cbcee04dba965dbef8efbe9380..e5e1fbc87a82c8102000651065dd5190
  	if (hold) {
  		tglAUXRecord(port, 5, false, 0, *reinterpret_cast<uint32_t *>(bytes + 0x28), *reinterpret_cast<uint32_t *>(bytes + 0x54 + 4 * ddi), self->tglAUXParentRefs[ddi]);
  		reinterpret_cast<void (*)(void *, uint32_t)>(self->tglEnablePG)(power, self->tglAUXParentPG(ddi));
-@@ -18104,13 +19072,19 @@ void XE::wrapTGLEnableAUXPower(void *power, uint32_t ddi) {
+@@ -18104,13 +19088,19 @@ void XE::wrapTGLEnableAUXPower(void *power, uint32_t ddi) {
  		++self->tglAUXParentRefs[ddi];
  	}
  	FunctionCast(wrapTGLEnableAUXPower, self->orgTGLEnableAUXPower)(power, ddi);
@@ -2031,7 +2096,7 @@ index 7385f27cf08fb2cbcee04dba965dbef8efbe9380..e5e1fbc87a82c8102000651065dd5190
  	auto bytes = static_cast<uint8_t *>(power);
  	// EFI refs have no matching extra PG ref. Consume those first, including
  	// when inherited and owned refs coexist. Keep our PG refs until the last
-@@ -18118,8 +19092,16 @@ void XE::wrapTGLDisableAUXPower(void *power, uint32_t ddi) {
+@@ -18118,8 +19108,16 @@ void XE::wrapTGLDisableAUXPower(void *power, uint32_t ddi) {
  	const auto nativeRefs = hold ? *reinterpret_cast<uint32_t *>(bytes + 0x54 + 4 * ddi) : 0;
  	const bool release = hold && self->tglAUXParentOwner == power && self->tglAUXParentRefs[ddi] != 0 &&
  		nativeRefs != 0 && nativeRefs <= self->tglAUXParentRefs[ddi];
@@ -2048,7 +2113,7 @@ index 7385f27cf08fb2cbcee04dba965dbef8efbe9380..e5e1fbc87a82c8102000651065dd5190
  	if (hold) {
  		if (release) {
  			--self->tglAUXParentRefs[ddi];
-@@ -18132,11 +19114,33 @@ void XE::wrapTGLDisableAUXPower(void *power, uint32_t ddi) {
+@@ -18132,11 +19130,33 @@ void XE::wrapTGLDisableAUXPower(void *power, uint32_t ddi) {
  }
  
  uint32_t XE::wrapTGLRunAUX(void *port, uint32_t command, uint32_t *packet, uint32_t length, bool flag) {
@@ -2082,7 +2147,7 @@ index 7385f27cf08fb2cbcee04dba965dbef8efbe9380..e5e1fbc87a82c8102000651065dd5190
  	return result;
  }
  
-@@ -18376,10 +19380,17 @@ uint32_t XE::wrapTGLTopDDC(void *fb, int connection, uint32_t block, uint32_t ty
+@@ -18376,10 +19396,17 @@ uint32_t XE::wrapTGLTopDDC(void *fb, int connection, uint32_t block, uint32_t ty
  }
  
  uint32_t XE::wrapTGLRegisterRead(void *access, unsigned long reg) {
@@ -2101,7 +2166,7 @@ index 7385f27cf08fb2cbcee04dba965dbef8efbe9380..e5e1fbc87a82c8102000651065dd5190
   if(trace)tglTransitionRecord(35,true,access,reg,tglConnectionCaller(__builtin_return_address(0)),value);
  	const auto caller = reinterpret_cast<uintptr_t>(__builtin_return_address(0));
  	auto s = callbackXE;
-@@ -19848,6 +20859,14 @@ uint32_t XE::wrapTGLPortTraining(void *port, void *request) {
+@@ -19848,6 +20875,14 @@ uint32_t XE::wrapTGLPortTraining(void *port, void *request) {
  	const auto token = tglTrainingScopes.enter(reinterpret_cast<uintptr_t>(current_thread()));
  	const auto r = FunctionCast(wrapTGLPortTraining, callbackXE->orgTGLPortTraining)(port, request);
  	tglTrainingScopes.leave(token);
@@ -2116,7 +2181,7 @@ index 7385f27cf08fb2cbcee04dba965dbef8efbe9380..e5e1fbc87a82c8102000651065dd5190
   tglAUXRecord(port,10,true,r,0,0);
  	SYSLOG("igfx", "TGL330 port-training return result=%x", r);
  	static uint32_t count {};
-@@ -20099,6 +21118,7 @@ bool XE::comboBeginClock(void *controller,void *port,bool enable,bool &keepPLL,v
+@@ -20099,6 +21134,7 @@ bool XE::comboBeginClock(void *controller,void *port,bool enable,bool &keepPLL,v
      if(enable)t.allocation.binding[route.phy]=choice.pll+1;
      t.translation={route.phy,choice.pll,enable};t.before=snapshot;
      t.access=access;t.power=power;t.keepPLL=keepPLL=choice.keepPLL;
@@ -2124,7 +2189,7 @@ index 7385f27cf08fb2cbcee04dba965dbef8efbe9380..e5e1fbc87a82c8102000651065dd5190
      __atomic_store_n(&t.thread,reinterpret_cast<uintptr_t>(current_thread()),__ATOMIC_RELEASE);
      return true;
  }
-@@ -20317,6 +21337,33 @@ void XE::wrapTGLDisableHWDC6(void *controller) {
+@@ -20317,6 +21353,33 @@ void XE::wrapTGLDisableHWDC6(void *controller) {
      IOLockUnlock(self->tglDC6Lock);
  }
  
@@ -2158,7 +2223,7 @@ index 7385f27cf08fb2cbcee04dba965dbef8efbe9380..e5e1fbc87a82c8102000651065dd5190
  void XE::wrapTGLComboEnableClocks(void *controller,void *port,void *other,uint32_t *params) {
      auto config=port?*reinterpret_cast<uint32_t **>(static_cast<uint8_t *>(port)+0x548):nullptr;
      if(config && config[0]<2) {
-@@ -20324,6 +21371,13 @@ void XE::wrapTGLComboEnableClocks(void *controller,void *port,void *other,uint32
+@@ -20324,6 +21387,13 @@ void XE::wrapTGLComboEnableClocks(void *controller,void *port,void *other,uint32
          if(!comboClockTarget(controller,port,other) || !comboBeginClock(controller,port,true,keep,other)) {
              IORegistryEntry::getRegistryRoot()->setProperty("WEXComboClockEnableRejected",true);return;
          }
@@ -2172,7 +2237,7 @@ index 7385f27cf08fb2cbcee04dba965dbef8efbe9380..e5e1fbc87a82c8102000651065dd5190
          FunctionCast(wrapTGLComboEnableClocks,callbackXE->orgComboEnableClocks)(controller,port,other,params);
          comboEndClock();return;
      }
-@@ -20613,6 +21667,10 @@ void XE::tglObserveScanout(void *fb, void *plane, uint32_t event, bool done, uin
+@@ -20613,6 +21683,10 @@ void XE::tglObserveScanout(void *fb, void *plane, uint32_t event, bool done, uin
  // Per-thread slots span the synchronous gamma call; publication is after it has
  // returned and released its native register lock. Upload and readback stay separate.
  void XE::wrapTGLRegisterWrite(void *access, unsigned long reg, uint32_t value) {
@@ -2183,7 +2248,7 @@ index 7385f27cf08fb2cbcee04dba965dbef8efbe9380..e5e1fbc87a82c8102000651065dd5190
  	if (callbackXE->tglActive && callbackXE->tglComboPLLFractionCaller &&
  		reinterpret_cast<uintptr_t>(__builtin_return_address(0)) == callbackXE->tglComboPLLFractionCaller) {
  		auto ctl = static_cast<uint8_t *>(callbackXE->tglObservationController);
-@@ -20649,6 +21707,8 @@ void XE::wrapTGLRegisterWrite(void *access, unsigned long reg, uint32_t value) {
+@@ -20649,6 +21723,8 @@ void XE::wrapTGLRegisterWrite(void *access, unsigned long reg, uint32_t value) {
  		reinterpret_cast<uintptr_t>(__builtin_return_address(0))) : nullptr;
   const bool trace=tglTransitionRegister(reg);
   if(trace)tglTransitionRecord(36,false,access,reg,tglConnectionCaller(__builtin_return_address(0)),value);
@@ -2193,7 +2258,7 @@ index 7385f27cf08fb2cbcee04dba965dbef8efbe9380..e5e1fbc87a82c8102000651065dd5190
   // Sample PWM only at a native duty write while its caller owns power.
   // IORegistry reads consume this receipt; they never touch live MMIO.
 diff --git a/WhateverXe/kern_xe.hpp b/WhateverXe/kern_xe.hpp
-index a74d506ea0b73016ca74ffc1e3a1c0a606880278..e6ef640e594c41017152213a3504c6f0d974642f 100644
+index a74d506..e6ef640 100644
 --- a/WhateverXe/kern_xe.hpp
 +++ b/WhateverXe/kern_xe.hpp
 @@ -111,6 +111,7 @@ private:
@@ -2245,7 +2310,7 @@ index a74d506ea0b73016ca74ffc1e3a1c0a606880278..e6ef640e594c41017152213a3504c6f0
  	static bool wrapTGLCSBInit(void *streamer, void *owner, void *loop, void *scheduler, unsigned engine);
  	static void wrapTGLCSBReset(void *streamer);
 diff --git a/WhateverXe/kern_xelp_combo_clock.hpp b/WhateverXe/kern_xelp_combo_clock.hpp
-index 05042673e3e48d805f95544b7adefdd8469c1868..26542777ce879d652f6e7df5880eff14eca114c8 100644
+index 0504267..2654277 100644
 --- a/WhateverXe/kern_xelp_combo_clock.hpp
 +++ b/WhateverXe/kern_xelp_combo_clock.hpp
 @@ -118,6 +118,19 @@ struct ClockTranslation {
@@ -2268,8 +2333,2656 @@ index 05042673e3e48d805f95544b7adefdd8469c1868..26542777ce879d652f6e7df5880eff14
      uint32_t mux(uint32_t value,uint32_t pc) const {
          if(!enabling || pc!=0x6D77E || phy>=3 || pll>=4)return value;
          return (value&~(3U<<(2*phy)))|(pll<<(2*phy));
+diff --git a/profiles/lenovo-82nc/README.md b/profiles/lenovo-82nc/README.md
+new file mode 100644
+index 0000000..fa7db33
+--- /dev/null
++++ b/profiles/lenovo-82nc/README.md
+@@ -0,0 +1,121 @@
++# Lenovo 82NC · OpenCore 配置与维护手册
++
++2026-11-29 实机快照。目标系统为 macOS Sequoia 15.8.3（24H241，Intel x86_64）与 OpenCore 1.0.8。本机从 U 盘启动验证。
++
++## 机型和适用范围
++
++| 项目 | 已记录配置 |
++| --- | --- |
++| 机器 / BIOS | Lenovo 82NC，FJCN75WW（2023-03-17） |
++| CPU / 内存 | Core i5-11320H（Tiger Lake-H35，4 核 8 线程），16 GB |
++| 核显 | Iris Xe 96 EU，PCI `8086:9A49`，revision `03`，本机启用 Metal 2 |
++| 内屏 | eDP，2880 × 1800，UI 缩放 1440 × 900 @ 90 Hz |
++| 键盘 / 触控板 | PS/2 键盘。ELAN I²C HID 触控板，`\_SB.PC00.I2C1.TPD0`，地址 `0x15` |
++| 无线 / 音频 | Intel AX201，Realtek ALC287，Intel 数字麦克风 |
++| OpenCore SMBIOS 类型 | `MacBookPro16,2` |
++
++## 重建顺序
++
++1. 使用对应 BIOS 的 Lenovo 82NC。准备 OpenCore **1.0.8 RELEASE** 的 `BOOTx64.efi`、`OpenCore.efi`、`OpenRuntime.efi`、`OpenCanopy.efi`、匹配的 `Resources` 和 `ocvalidate`，放入备用 U 盘。`OpenHfsPlus.efi` 使用同一份存档中的驱动。参见 [OpenCorePkg](https://github.com/acidanthera/OpenCorePkg) 和 [OcBinaryData](https://github.com/acidanthera/OcBinaryData)。
++2. 将 [config.template.plist](config.template.plist) 复制为 `EFI/OC/config.plist`。为本机生成 `MLB`、`SystemSerialNumber`、`SystemUUID` 和 6 字节 `ROM`。模板保留了有效的 ACPI 原始匹配字节、驱动顺序、内核版本范围、设备属性、Quirks 与活跃引导参数。它已经筛去历史禁用项目和机器身份值。
++3. 将下表中的 kext 置于 `EFI/OC/Kexts`，保持模板的 `BundlePath` 和顺序。带 `Contents/PlugIns` 的条目来自父 bundle。将对应机型的 AML 放入 `EFI/OC/ACPI`。本目录提供 [ACPI 源码](acpi/) 和 [原机文件哈希](active-files.sha256)。
++4. 在目标 **Sequoia** 安装 WhateverXe-Graphics **0.4.5**，并保留它安装的系统侧 TGL 加速驱动与 AppleIntelTGLCompat。源码分支提供 OpenCore 注入的 WhateverXe。参见 [WhateverXe-Graphics 0.4.5](https://github.com/b00t0x/WhateverXe-Graphics/releases/tag/v0.4.5)。
++5. 使用 `ocvalidate EFI/OC/config.plist`。从备用 U 盘启动，按下文依次验证冷启动、内屏、触控板、Metal 和睡眠唤醒。Windows 双启动优先通过固件已有的 Windows Boot Manager 项验证。把 U 盘方案部署到内部 EFI 后，需要单独做拔掉 U 盘的启动测试。
++
++模板记录的 `SecureBootModel=Disabled` 和自定义 `csr-active-config` 属于本实验配置。目前系统的 kext 签名与文件系统保护处于放宽状态。模板适用于这套 WhateverXe-Graphics 安装方式。
++
++### Enabled kext 和来源
++
++同一行列出的子插件按表内顺序启用。完整加载次序见 plist。
++
++| 组件 | 当前版本 | 作用与来源 |
++| --- | --- | --- |
++| Lilu | 1.7.2 | 补丁框架。[Lilu](https://github.com/acidanthera/Lilu) |
++| AMFIAnchor / AMFIAnchorInjector | 0.1.2 / 1.0.0 | WhateverXe-Graphics 所需的加载组件。[AMFIAnchor](https://github.com/b00t0x/AMFIAnchor) |
++| WhateverXe | 0.8.6，本分支 RenderWait | Iris Xe 加速、内屏和输入唤醒。构建输出在 EFI 中使用 `WhateverXe-0.8.6-RenderWait-20261129.kext` |
++| PC711Probe | 1.8.1 | 当前配置的 SK hynix PC711 SSD 匹配组件。发布包可执行文件与原机 SHA-256 一致。[PC711Probe v1.8.1](https://github.com/hrx114514x/PC711Probe/releases/tag/v1.8.1) |
++| VirtualSMC / SMCBatteryManager | 1.3.8 | SMC 模拟与电池状态。[VirtualSMC](https://github.com/acidanthera/VirtualSMC) |
++| CpuTscSync | 1.1.2 | CPU TSC 同步。[CpuTscSync](https://github.com/acidanthera/CpuTscSync) |
++| VoodooPS2Controller / Keyboard / Mouse | 2.3.7 | PS/2 输入链。[VoodooPS2](https://github.com/acidanthera/VoodooPS2) |
++| AirportItlwm | Sequoia 2.4.0 RELEASE alpha `7204c69` | AX201 Wi-Fi。发布包可执行文件与原机 SHA-256 一致。[Sequoia 发布包](https://github.com/laobamac/itlwm/releases/download/v2.4.0-alpha/AirportItlwm-Sequoia-v2.4.0-RELEASE-alpha-7204c69.zip) |
++| BrightnessKeys | 1.0.3 | 亮度按键。[BrightnessKeys](https://github.com/acidanthera/BrightnessKeys) |
++| AppleALC / TGLDmic | 1.9.8 / 0.5.0 | ALC287 音频、Intel 数字麦克风。[AppleALC](https://github.com/acidanthera/AppleALC) · [TGLDmic](https://github.com/labrouss/TGLDmic) |
++| VoodooI2CServices / VoodooGPIO / VoodooI2C / VoodooInput / VoodooI2CHID | 1 / 1.1 / 2.9.1 / 1.1.7 / 1 | ELAN I²C HID 触控板，使用原版输入栈。[VoodooI2C](https://github.com/VoodooI2C/VoodooI2C) |
++| ECEnabler | 1.0.6 | 电池所需的 EC 数据读取支持。[ECEnabler](https://github.com/1Revenger1/ECEnabler) |
++| IntelBluetoothFirmware / IntelBTPatcher / BlueToolFixup | 2.4.0 / 2.4.0 / 2.7.2 | AX201 蓝牙组件。[IntelBluetoothFirmware](https://github.com/OpenIntelWireless/IntelBluetoothFirmware) · [BrcmPatchRAM](https://github.com/acidanthera/BrcmPatchRAM) |
++| S0ixStandby | 0.5.20，本机 D0 修订 | Deep Idle 与 Wi-Fi PCI 电源状态恢复。[S0ixStandby](https://github.com/labrouss/S0ixStandby) |
++
++### 构建两份本机补丁
++
++WhateverXe 分支基于上游 `0.8.6`（`30f6604585988a80a6cc5e469f17c8b4da1a27d2`）。在这个仓库根目录执行，替换 SDK 和 Lilu 开发包路径。
++
++```sh
++python3 tools/build.py --release \
++  --sdk /path/to/MacKernelSDK \
++  --lilu /path/to/Lilu.kext \
++  --output "$PWD/build/82nc"
++```
++
++将 `build/82nc/WhateverXe.kext` 以模板规定名称复制到暂存的 EFI。原机加载的 Mach-O UUID 为 `583CB3D1-7E3A-3F48-8AA5-1456C51AB63C`。重编译的 UUID 与哈希可能因工具链和路径而变动。
++
++在独立 S0ixStandby 检出中应用 [Wi-Fi D0 源码补丁](s0ixstandby-wifi-d0.patch)。使用 Xcode 命令行工具和项目 Makefile 所需的 MacKernelSDK。
++
++```sh
++git clone https://github.com/labrouss/S0ixStandby.git
++git -C S0ixStandby checkout --detach e9c15aa31a3315d518bb414240998629e2ce3e0d
++git -C S0ixStandby apply --unidiff-zero "$PWD/profiles/lenovo-82nc/s0ixstandby-wifi-d0.patch"
++make -C S0ixStandby SDK=/path/to/MacKernelSDK
++```
++
++将 `S0ixStandby/build/Release/S0ixStandby.kext` 复制到暂存的 EFI。可以从 `EFI/OC` 运行 `shasum -a 256 -c /path/to/active-files.sha256` 核对原机使用的文件。
++
++## 补丁与配置
++
++```text
++ps2kbdonly=1 -allow3d -disablegfxfirmware -igfxdvmt -tgldmic -nodisplaysleepDC6 -noDC9 dc6config=0 -s0ixwifipm -wex-tgl-s0-csb-resync -wex-tgl-panel-wake-pll -wex-inputwake -wex-tgl-render-wait-wa
++```
++
++| 区域 | 改动 |
++| --- | --- |
++| Metal / DVMT | `-allow3d -disablegfxfirmware` 选择主机调度的加速路径。`-igfxdvmt` 与 60 MB framebuffer stolen memory 配置配合。保留三个显示电源参数 |
++| 内屏 PLL | `-wex-tgl-panel-wake-pll` 在兼容的 eDP 恢复路径重新应用面板 PLL 配置。保留对实际观察到的显示 Doze/Wake 转换的处理 |
++| 深睡 GPU 上下文 | `-wex-tgl-s0-csb-resync` 记录关中断前的 CSB 状态。唤醒时检查队列是否仍相同，再选择保留或受保护的重新初始化。现有组合保留该参数 |
++| GPU 扫描线等待 | `-wex-tgl-render-wait-wa` 限定为物理 `8086:9A49` 与符合 ABI 的 Apple TGL 驱动，只在已取得 ForceWake 的渲染队列初始化、保留队列唤醒或 GPU 重置路径设置 `RING_PSMI_CTL 0x2050` 中的 `0x1080` 位。使用掩码写入和读取回验。参考 [i915 Tiger Lake workarounds](https://github.com/torvalds/linux/blob/v6.12/drivers/gpu/drm/i915/gt/intel_workarounds.c) 与 [WhateverXe XPS fork](https://github.com/jkbuha/WhateverXe) |
++| 键盘和触控板 | `-wex-inputwake` 配合 `ps2kbdonly=1`，包含 PS/2 IRQ1 与 Tiger Lake-LP GPI0 唤醒。测试版本使用 pin16 在 Deep Idle 前配置 IOAPIC 路由和低电平输入，唤醒后还原 PADCFG。VoodooI2C/HID 保持原版，I²C1 `force-polling` 为 Data `01` |
++| Wi-Fi | 本机 S0ixStandby 0.5.20 在 `-s0ixwifipm` 下使 CNVi 能从 D3 回到 D0。配置丢失时恢复 BAR 与 PCI command。最近一次 Deep Idle 报告记录了 D3 → D0 |
++| 声卡 / 核显设备属性 | `PciRoot(0x0)/Pci(0x1F,0x3)` 的 `layout-id` 为 Data `15000000`。`PciRoot(0x0)/Pci(0x2,0x0)` 的 `framebuffer-patch-enable` 为 `01000000`，`framebuffer-stolenmem` 为 `0000C003` |
++
++八个 SSDT 依次处理 XCPM、EC/USBX、RHUB、RTC、背光 PNLF、TPD0 资源表、PEPD 和 Deep Idle。模板还包含 14 条 BIOS 相关的 ACPI 匹配，处理缺失 ACPI scope、I²C/SPI 初始化、TPD0 的 `_CRS → XCRS` 和 PEPD 的 `_STA → XSTA`。这些匹配与对应 SSDT 需要一起应用。
++
++使用 `iasl` 编译对应 DSL。ACPI 哈希表记录原机 AML。若哈希不同，检查工具版本和文件来源。`SSDT-PLUG-DRTNIA.aml` 优先使用匹配哈希的 [Dortania 预编译件](https://github.com/dortania/Getting-Started-With-ACPI/blob/master/extra-files/compiled/SSDT-PLUG-DRTNIA.aml)。
++
++## 验证与功能状态
++
++| 状态 | 功能和证据 |
++| --- | --- |
++| **已验证** | 从 U 盘启动。WhateverXe 构建 UUID 与引导参数匹配。内屏 2880 × 1800 @ 90 Hz，系统报告 Metal 2 |
++| **已验证** | 用户确认触控板和内屏可用。电源日志记录了启用 RenderWait 后一次约 56 秒的插电 Deep Idle。用户确认此次恢复后触控板与内屏正常 |
++| **已观测** | `WEXTGLRenderWaitReady`、`WEXTGLPanelWakePLLReady`、`TGLS0SleepHookRouted`、`TGLCSB12Routed` 与 `WEXInputWakeReady` 均为 Yes。两次保护位检查均读回 `0x1090`，此轮没有触发实际补写。Wi-Fi PCI 状态报告 D3 → D0 |
++| **已加载，待功能测试** | 内置音频和麦克风设备可枚举。扬声器播放、耳机插孔、麦克风录音、蓝牙真实设备配对与音频链路，仍需分别测试。Wi-Fi 需补测重连延迟、吞吐及多次唤醒 |
++| **未通过此前验证** | AWDL 接口曾缺失，AirDrop 等连续互通功能未建立。以往实测 SLP_S0 为零，真正的 S0ix 驻留和睡眠功耗仍未达到验证目标 |
++| **待验证** | 唤醒后长期 Metal/UI 稳定性、新版的独立熄屏再亮屏循环、多轮过夜睡眠、仅电池、自动睡眠、合盖唤醒、触控板作为唯一唤醒源、显卡重置后的实际寄存器补写。旧版曾出现亮屏数分钟后 GPU 重置 |
++| **待验证** | HDMI / 外接屏接入及睡眠恢复、Thunderbolt/USB4 热插拔、自动亮度、DRM 和长视频、AirPlay/Handoff/通用剪贴板、FileVault、恢复完整 SIP、拔掉 U 盘后的内部 EFI macOS/Windows 双启动 |
++
++源码针对性测试覆盖保留 CSB 唤醒、寄存器掩码写入、归属校验、无效读回和现有 ForceWake 平衡。测试用到的部分 Apple 驱动回放需要特定版本的原始 Mach-O。EFI 模板已通过 OpenCore 1.0.8 `ocvalidate`。
++
++## 给 agent 的核对和回滚
++
++```sh
++sysctl -n kern.bootargs
++kmutil showloaded --list-only | grep -E 'WhateverXe|VoodooI2C|S0ixStandby'
++system_profiler SPDisplaysDataType | grep -E 'Metal Support|Online|Resolution'
++ioreg -l -w0 | grep -E 'WEXTGLRenderWait(Ready|Live)|WEXTGLPanelWakePLLReady|TGLS0SleepHookRouted|TGLCSB12Routed|WEXInputWakeReady|Wi-Fi PCI power state'
++ioreg -l -w0 | grep -E 'TPD0|VoodooI2CHIDDevice|VoodooI2CPrecisionTouchpadHIDEventDriver'
++pmset -g log | grep -E 'Entering Sleep|Wake from|Display is turned' | tail -30
++ls -lt /Library/Logs/DiagnosticReports | grep -E 'gpuRestart|panic' | head
++```
++
++1. 冷启动检查内屏、触控板和 Metal 2。分别做一次显示器熄屏/亮屏与真实 Deep Idle。两次亮屏后各使用至少 15 分钟。记录 GPU 重置增量与用户实际体验。
++2. 每次只改一个组件，保留一份可启动的 USB EFI。同一测试记录注明供电、唤醒方式、引导盘和 GPU 报告时间。
++3. 首次出现黑屏或输入失效时恢复上一版 `config.plist` 以及它引用的原 kext。旧版回滚检查点是 `WhateverXe-0.8.6-PadCfgWake-20261129-165306.kext`。现有 U 盘的 `82NC-tools/render-wait-20261129/restore-config.bat` 可从 Windows 还原对应 plist。
++4. 触控板冷启动回归时先核对 `TPD0 → VoodooI2CHID → AppleMultitouchDevice`。之前的 WakeReset VoodooI2C 实验包发生过冷启动控制器探测失败。
+diff --git a/profiles/lenovo-82nc/S0ixStandby-LICENSE b/profiles/lenovo-82nc/S0ixStandby-LICENSE
+new file mode 100644
+index 0000000..d60de2b
+--- /dev/null
++++ b/profiles/lenovo-82nc/S0ixStandby-LICENSE
+@@ -0,0 +1,28 @@
++BSD 3-Clause License
++
++Copyright (c) 2026, The S0ixStandby Authors
++
++Redistribution and use in source and binary forms, with or without
++modification, are permitted provided that the following conditions are met:
++
++1. Redistributions of source code must retain the above copyright notice, this
++   list of conditions and the following disclaimer.
++
++2. Redistributions in binary form must reproduce the above copyright notice,
++   this list of conditions and the following disclaimer in the documentation
++   and/or other materials provided with the distribution.
++
++3. Neither the name of the copyright holder nor the names of its
++   contributors may be used to endorse or promote products derived from
++   this software without specific prior written permission.
++
++THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
++AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
++IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
++DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE
++FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
++DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR
++SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
++CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
++OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
++OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+diff --git a/profiles/lenovo-82nc/acpi/SSDT-DEEPIDLE.dsl b/profiles/lenovo-82nc/acpi/SSDT-DEEPIDLE.dsl
+new file mode 100644
+index 0000000..63f7da6
+--- /dev/null
++++ b/profiles/lenovo-82nc/acpi/SSDT-DEEPIDLE.dsl
+@@ -0,0 +1,50 @@
++/*
++ * Intel ACPI Component Architecture
++ * AML/ASL+ Disassembler version 20200925 (64-bit version)
++ * Copyright (c) 2000 - 2020 Intel Corporation
++ *
++ * Disassembling to symbolic ASL+ operators
++ *
++ * Disassembly of ./SSDT-DEEPIDLE.aml
++ *
++ * Original Table Header:
++ *     Signature        "SSDT"
++ *     Length           0x000000A1 (161)
++ *     Revision         0x02
++ *     Checksum         0x41
++ *     OEM ID           "S0IX"
++ *     OEM Table ID     "DEEPIDLE"
++ *     OEM Revision     0x00001000 (4096)
++ *     Compiler ID      "INTL"
++ *     Compiler Version 0x20251212 (539300370)
++ */
++DefinitionBlock ("", "SSDT", 2, "S0IX", "DEEPIDLE", 0x00001000)
++{
++    Scope (\_SB)
++    {
++        Method (LPS0, 0, NotSerialized)
++        {
++            If (_OSI ("Darwin"))
++            {
++                Debug = "S0IX: \\_SB.LPS0 evaluated"
++                Return (One)
++            }
++
++            Return (Zero)
++        }
++    }
++
++    Scope (\_GPE)
++    {
++        Method (LXEN, 0, NotSerialized)
++        {
++            If (_OSI ("Darwin"))
++            {
++                Debug = "S0IX: \\_GPE.LXEN evaluated"
++                Return (One)
++            }
++
++            Return (Zero)
++        }
++    }
++}
+diff --git a/profiles/lenovo-82nc/acpi/SSDT-EC-USBX-LAPTOP.dsl b/profiles/lenovo-82nc/acpi/SSDT-EC-USBX-LAPTOP.dsl
+new file mode 100644
+index 0000000..64bfbf2
+--- /dev/null
++++ b/profiles/lenovo-82nc/acpi/SSDT-EC-USBX-LAPTOP.dsl
+@@ -0,0 +1,74 @@
++/*
++ * Intel ACPI Component Architecture
++ * AML/ASL+ Disassembler version 20200925 (64-bit version)
++ * Copyright (c) 2000 - 2020 Intel Corporation
++ *
++ * Disassembling to symbolic ASL+ operators
++ *
++ * Disassembly of ./SSDT-EC-USBX-LAPTOP.aml
++ *
++ * Original Table Header:
++ *     Signature        "SSDT"
++ *     Length           0x0000014F (335)
++ *     Revision         0x02
++ *     Checksum         0x62
++ *     OEM ID           "DRTNIA"
++ *     OEM Table ID     "SsdtEC"
++ *     OEM Revision     0x00001000 (4096)
++ *     Compiler ID      "INTL"
++ *     Compiler Version 0x20190509 (538510601)
++ */
++DefinitionBlock ("", "SSDT", 2, "DRTNIA", "SsdtEC", 0x00001000)
++{
++    External (_SB_.PCI0.LPC_.EC__, DeviceObj)
++    External (_SB_.PCI0.LPCB.EC__, DeviceObj)
++
++    If ((!CondRefOf (\_SB.PCI0.LPCB.EC) && !CondRefOf (\_SB.PCI0.LPC.EC)))
++    {
++        Scope (\_SB)
++        {
++            Device (EC)
++            {
++                Name (_HID, "ACID0001")  // _HID: Hardware ID
++                Method (_STA, 0, NotSerialized)  // _STA: Status
++                {
++                    If (_OSI ("Darwin"))
++                    {
++                        Return (0x0F)
++                    }
++                    Else
++                    {
++                        Return (Zero)
++                    }
++                }
++            }
++        }
++    }
++
++    Device (USBX)
++    {
++        Name (_ADR, Zero)  // _ADR: Address
++        Method (_DSM, 4, NotSerialized)  // _DSM: Device-Specific Method
++        {
++            If ((Arg2 == Zero))
++            {
++                Return (Buffer (One)
++                {
++                     0x03                                             // .
++                })
++            }
++
++            Return (Package (0x08)
++            {
++                "kUSBSleepPowerSupply",
++                0x13EC,
++                "kUSBSleepPortCurrentLimit",
++                0x0834,
++                "kUSBWakePowerSupply",
++                0x13EC,
++                "kUSBWakePortCurrentLimit",
++                0x0834
++            })
++        }
++    }
++}
+diff --git a/profiles/lenovo-82nc/acpi/SSDT-PEPD-82NC.dsl b/profiles/lenovo-82nc/acpi/SSDT-PEPD-82NC.dsl
+new file mode 100644
+index 0000000..285a12a
+--- /dev/null
++++ b/profiles/lenovo-82nc/acpi/SSDT-PEPD-82NC.dsl
+@@ -0,0 +1,38 @@
++/*
++ * Intel ACPI Component Architecture
++ * AML/ASL+ Disassembler version 20200925 (64-bit version)
++ * Copyright (c) 2000 - 2020 Intel Corporation
++ *
++ * Disassembling to symbolic ASL+ operators
++ *
++ * Disassembly of ./SSDT-PEPD-82NC.aml
++ *
++ * Original Table Header:
++ *     Signature        "SSDT"
++ *     Length           0x0000006F (111)
++ *     Revision         0x02
++ *     Checksum         0xA9
++ *     OEM ID           "LENOVO"
++ *     OEM Table ID     "PEPD82NC"
++ *     OEM Revision     0x00000001 (1)
++ *     Compiler ID      "INTL"
++ *     Compiler Version 0x20200925 (538970405)
++ */
++DefinitionBlock ("", "SSDT", 2, "LENOVO", "PEPD82NC", 0x00000001)
++{
++    External (_SB_.PEPD, DeviceObj)
++    External (_SB_.PEPD.XSTA, MethodObj)    // 0 Arguments
++
++    Scope (\_SB.PEPD)
++    {
++        Method (_STA, 0, NotSerialized)  // _STA: Status
++        {
++            If (_OSI ("Darwin"))
++            {
++                Return (0x0F)
++            }
++
++            Return (XSTA ())
++        }
++    }
++}
+diff --git a/profiles/lenovo-82nc/acpi/SSDT-PLUG-DRTNIA.dsl b/profiles/lenovo-82nc/acpi/SSDT-PLUG-DRTNIA.dsl
+new file mode 100644
+index 0000000..0c22749
+--- /dev/null
++++ b/profiles/lenovo-82nc/acpi/SSDT-PLUG-DRTNIA.dsl
+@@ -0,0 +1,160 @@
++/*
++ * Intel ACPI Component Architecture
++ * AML/ASL+ Disassembler version 20200925 (64-bit version)
++ * Copyright (c) 2000 - 2020 Intel Corporation
++ *
++ * Disassembling to symbolic ASL+ operators
++ *
++ * Disassembly of ./SSDT-PLUG-DRTNIA.aml
++ *
++ * Original Table Header:
++ *     Signature        "SSDT"
++ *     Length           0x000002B5 (693)
++ *     Revision         0x02
++ *     Checksum         0xDD
++ *     OEM ID           "DRTNIA"
++ *     OEM Table ID     "CpuPlug"
++ *     OEM Revision     0x00003000 (12288)
++ *     Compiler ID      "INTL"
++ *     Compiler Version 0x20190509 (538510601)
++ */
++DefinitionBlock ("", "SSDT", 2, "DRTNIA", "CpuPlug", 0x00003000)
++{
++    External (_PR_.C000, ProcessorObj)
++    External (_PR_.CPU0, ProcessorObj)
++    External (_PR_.P000, ProcessorObj)
++    External (_PR_.PR00, ProcessorObj)
++    External (_SB_.CPU0, ProcessorObj)
++    External (_SB_.PR00, ProcessorObj)
++    External (_SB_.SCK0.CP00, ProcessorObj)
++    External (_SB_.SCK0.PR00, ProcessorObj)
++
++    Method (PMPM, 4, NotSerialized)
++    {
++        If ((Arg2 == Zero))
++        {
++            Return (Buffer (One)
++            {
++                 0x03                                             // .
++            })
++        }
++
++        Return (Package (0x02)
++        {
++            "plugin-type",
++            One
++        })
++    }
++
++    If (CondRefOf (\_SB.CPU0))
++    {
++        If ((ObjectType (\_SB.CPU0) == 0x0C))
++        {
++            Scope (\_SB.CPU0)
++            {
++                Method (_DSM, 4, NotSerialized)  // _DSM: Device-Specific Method
++                {
++                    Return (PMPM (Arg0, Arg1, Arg2, Arg3))
++                }
++            }
++        }
++    }
++
++    If (CondRefOf (\_PR.CPU0))
++    {
++        If ((ObjectType (\_PR.CPU0) == 0x0C))
++        {
++            Scope (\_PR.CPU0)
++            {
++                Method (_DSM, 4, NotSerialized)  // _DSM: Device-Specific Method
++                {
++                    Return (PMPM (Arg0, Arg1, Arg2, Arg3))
++                }
++            }
++        }
++    }
++
++    If (CondRefOf (\_SB.PR00))
++    {
++        If ((ObjectType (\_SB.PR00) == 0x0C))
++        {
++            Scope (\_SB.PR00)
++            {
++                Method (_DSM, 4, NotSerialized)  // _DSM: Device-Specific Method
++                {
++                    Return (PMPM (Arg0, Arg1, Arg2, Arg3))
++                }
++            }
++        }
++    }
++
++    If (CondRefOf (\_PR.C000))
++    {
++        If ((ObjectType (\_PR.C000) == 0x0C))
++        {
++            Scope (\_PR.C000)
++            {
++                Method (_DSM, 4, NotSerialized)  // _DSM: Device-Specific Method
++                {
++                    Return (PMPM (Arg0, Arg1, Arg2, Arg3))
++                }
++            }
++        }
++    }
++
++    If (CondRefOf (\_PR.P000))
++    {
++        If ((ObjectType (\_PR.P000) == 0x0C))
++        {
++            Scope (\_PR.P000)
++            {
++                Method (_DSM, 4, NotSerialized)  // _DSM: Device-Specific Method
++                {
++                    Return (PMPM (Arg0, Arg1, Arg2, Arg3))
++                }
++            }
++        }
++    }
++
++    If (CondRefOf (\_PR.PR00))
++    {
++        If ((ObjectType (\_PR.PR00) == 0x0C))
++        {
++            Scope (\_PR.PR00)
++            {
++                Method (_DSM, 4, NotSerialized)  // _DSM: Device-Specific Method
++                {
++                    Return (PMPM (Arg0, Arg1, Arg2, Arg3))
++                }
++            }
++        }
++    }
++
++    If (CondRefOf (\_SB.SCK0.CP00))
++    {
++        If ((ObjectType (\_SB.SCK0.CP00) == 0x0C))
++        {
++            Scope (\_SB.SCK0.CP00)
++            {
++                Method (_DSM, 4, NotSerialized)  // _DSM: Device-Specific Method
++                {
++                    Return (PMPM (Arg0, Arg1, Arg2, Arg3))
++                }
++            }
++        }
++    }
++
++    If (CondRefOf (\_SB.SCK0.PR00))
++    {
++        If ((ObjectType (\_SB.SCK0.PR00) == 0x0C))
++        {
++            Scope (\_SB.SCK0.PR00)
++            {
++                Method (_DSM, 4, NotSerialized)  // _DSM: Device-Specific Method
++                {
++                    Return (PMPM (Arg0, Arg1, Arg2, Arg3))
++                }
++            }
++        }
++    }
++}
+diff --git a/profiles/lenovo-82nc/acpi/SSDT-PNLF-82NC.dsl b/profiles/lenovo-82nc/acpi/SSDT-PNLF-82NC.dsl
+new file mode 100644
+index 0000000..8616ea6
+--- /dev/null
++++ b/profiles/lenovo-82nc/acpi/SSDT-PNLF-82NC.dsl
+@@ -0,0 +1,43 @@
++/*
++ * Intel ACPI Component Architecture
++ * AML/ASL+ Disassembler version 20200925 (64-bit version)
++ * Copyright (c) 2000 - 2020 Intel Corporation
++ *
++ * Disassembling to symbolic ASL+ operators
++ *
++ * Disassembly of ./SSDT-PNLF-82NC.aml
++ *
++ * Original Table Header:
++ *     Signature        "SSDT"
++ *     Length           0x0000008E (142)
++ *     Revision         0x02
++ *     Checksum         0x0A
++ *     OEM ID           "ACDT"
++ *     OEM Table ID     "PNLF82NC"
++ *     OEM Revision     0x00000000 (0)
++ *     Compiler ID      "INTL"
++ *     Compiler Version 0x20200925 (538970405)
++ */
++DefinitionBlock ("", "SSDT", 2, "ACDT", "PNLF82NC", 0x00000000)
++{
++    External (_SB_.PC00.GFX0, DeviceObj)
++
++    Scope (\_SB.PC00.GFX0)
++    {
++        Device (PNLF)
++        {
++            Name (_HID, EisaId ("APP0002"))  // _HID: Hardware ID
++            Name (_CID, "backlight")  // _CID: Compatible ID
++            Name (_UID, 0x13)  // _UID: Unique ID
++            Method (_STA, 0, NotSerialized)  // _STA: Status
++            {
++                If (_OSI ("Darwin"))
++                {
++                    Return (0x0B)
++                }
++
++                Return (Zero)
++            }
++        }
++    }
++}
+diff --git a/profiles/lenovo-82nc/acpi/SSDT-RHUB-82NC.dsl b/profiles/lenovo-82nc/acpi/SSDT-RHUB-82NC.dsl
+new file mode 100644
+index 0000000..4040517
+--- /dev/null
++++ b/profiles/lenovo-82nc/acpi/SSDT-RHUB-82NC.dsl
+@@ -0,0 +1,37 @@
++/*
++ * Intel ACPI Component Architecture
++ * AML/ASL+ Disassembler version 20200925 (64-bit version)
++ * Copyright (c) 2000 - 2020 Intel Corporation
++ *
++ * Disassembling to symbolic ASL+ operators
++ *
++ * Disassembly of ./SSDT-RHUB-82NC.aml
++ *
++ * Original Table Header:
++ *     Signature        "SSDT"
++ *     Length           0x0000006C (108)
++ *     Revision         0x02
++ *     Checksum         0x2B
++ *     OEM ID           "OC82NC"
++ *     OEM Table ID     "XHCIRHUB"
++ *     OEM Revision     0x00000001 (1)
++ *     Compiler ID      "INTL"
++ *     Compiler Version 0x20260408 (539362312)
++ */
++DefinitionBlock ("", "SSDT", 2, "OC82NC", "XHCIRHUB", 0x00000001)
++{
++    External (_SB_.PC00.XHCI.RHUB, DeviceObj)
++
++    Scope (\_SB.PC00.XHCI.RHUB)
++    {
++        Method (_STA, 0, NotSerialized)  // _STA: Status
++        {
++            If (_OSI ("Darwin"))
++            {
++                Return (Zero)
++            }
++
++            Return (0x0F)
++        }
++    }
++}
+diff --git a/profiles/lenovo-82nc/acpi/SSDT-RTC-82NC.dsl b/profiles/lenovo-82nc/acpi/SSDT-RTC-82NC.dsl
+new file mode 100644
+index 0000000..32dc726
+--- /dev/null
++++ b/profiles/lenovo-82nc/acpi/SSDT-RTC-82NC.dsl
+@@ -0,0 +1,35 @@
++/*
++ * Intel ACPI Component Architecture
++ * AML/ASL+ Disassembler version 20200925 (64-bit version)
++ * Copyright (c) 2000 - 2020 Intel Corporation
++ *
++ * Disassembling to symbolic ASL+ operators
++ *
++ * Disassembly of ./SSDT-RTC-82NC.aml
++ *
++ * Original Table Header:
++ *     Signature        "SSDT"
++ *     Length           0x00000052 (82)
++ *     Revision         0x02
++ *     Checksum         0x51
++ *     OEM ID           "OC82NC"
++ *     OEM Table ID     "RTC82NC"
++ *     OEM Revision     0x00000001 (1)
++ *     Compiler ID      "INTL"
++ *     Compiler Version 0x20260408 (539362312)
++ */
++DefinitionBlock ("", "SSDT", 2, "OC82NC", "RTC82NC", 0x00000001)
++{
++    External (STAS, FieldUnitObj)
++
++    Scope (\_SB)
++    {
++        Method (_INI, 0, NotSerialized)  // _INI: Initialize
++        {
++            If (_OSI ("Darwin"))
++            {
++                \STAS = One
++            }
++        }
++    }
++}
+diff --git a/profiles/lenovo-82nc/acpi/SSDT-TPD0-82NC.dsl b/profiles/lenovo-82nc/acpi/SSDT-TPD0-82NC.dsl
+new file mode 100644
+index 0000000..06ab2b7
+--- /dev/null
++++ b/profiles/lenovo-82nc/acpi/SSDT-TPD0-82NC.dsl
+@@ -0,0 +1,20 @@
++DefinitionBlock ("", "SSDT", 2, "LENOVO", "TPD082NC", 0x00000000)
++{
++    External (_SB.PC00.I2C1.TPD0, DeviceObj)
++    External (_SB.PC00.I2C1.TPD0.SBFB, BuffObj)
++    External (_SB.PC00.I2C1.TPD0.XCRS, MethodObj)
++
++    Scope (\_SB.PC00.I2C1.TPD0)
++    {
++        Method (_CRS, 0, NotSerialized)
++        {
++            If (_OSI ("Darwin"))
++            {
++                // VoodooI2CHID polls the touchpad while I2C1 uses its PCI interrupt.
++                Return (SBFB)
++            }
++
++            Return (XCRS ())
++        }
++    }
++}
+diff --git a/profiles/lenovo-82nc/active-files.sha256 b/profiles/lenovo-82nc/active-files.sha256
+new file mode 100644
+index 0000000..d0b1d75
+--- /dev/null
++++ b/profiles/lenovo-82nc/active-files.sha256
+@@ -0,0 +1,36 @@
++514aa0614ec36a532ddb2676d599607dedd3f6d49bd250ae1df450402377ba56  ACPI/SSDT-PLUG-DRTNIA.aml
++dbe6692a8b3747fb18f26b1f12e9fe3e96d0d0964bea71edf0f9d5cb37fba29e  ACPI/SSDT-EC-USBX-LAPTOP.aml
++ed52109d7fc70e9de892b1b5d2577d58bb4626bac13af4ac0fac59139d14106b  ACPI/SSDT-RHUB-82NC.aml
++96f33e93a2ca023ef741245283898574e426644309e682157a236c238c61d401  ACPI/SSDT-RTC-82NC.aml
++b936be0bc3d06760b6738c32b5efe8ceda63f75e4c72d28ab17606237e285af8  ACPI/SSDT-PNLF-82NC.aml
++d77e05dd2cda60236472c491a660a2cb66b5a7fa205fd02c426cb91ec840fe6d  ACPI/SSDT-TPD0-82NC.aml
++7fb0538ebab3c9bddb7ed17a62d8a74857640e03d66b7fe3ad1e62feadf70fad  ACPI/SSDT-PEPD-82NC.aml
++477c92c60a767cde3baef858932d652a91b962f5e01cd7baf6467c544c7a46f0  ACPI/SSDT-DEEPIDLE.aml
++ff98508b40a1eb5fb477029db8886412520f8e39965279ea331c99e3d2e3b274  Kexts/Lilu.kext/Contents/MacOS/Lilu
++79eeb7568209e653a5703fb523381f16c483ce1408f13e964b0cb0ad6464cc43  Kexts/AMFIAnchor.kext/Contents/MacOS/AMFIAnchor
++2a38bc885fa9863afea5ac6113c66f98daac30e7c9900bba6323ce029f181cae  Kexts/WhateverXe-0.8.6-RenderWait-20261129.kext/Contents/MacOS/WhateverXe
++691deadb33638c592c4c23c7578b9d332228e6bbad4d7684dff37abd34bc3699  Kexts/PC711Probe.kext/Contents/MacOS/PC711Probe
++b55cd581b0127fe1a0ac050a69129ba5012b4547f6a9d1abfa3ad41849a2a246  Kexts/VirtualSMC.kext/Contents/MacOS/VirtualSMC
++e8d189862cf81fb1e5986479046a80e9b04ecd98ac99b3d2e065bab75ccb3b9a  Kexts/CpuTscSync.kext/Contents/MacOS/CpuTscSync
++f78d6bf95fb403eccdebf3590015606d5ce4ea73bb78c3f1f20f03ce037b4e24  Kexts/VoodooPS2Controller.kext/Contents/MacOS/VoodooPS2Controller
++b55758219af1b12b1c0e5e116ff1ee65dc5d8484086e5231103c242a5858a1e5  Kexts/VoodooPS2Controller.kext/Contents/PlugIns/VoodooPS2Keyboard.kext/Contents/MacOS/VoodooPS2Keyboard
++d729d7ba0def0e3c71ded9b4908a1752ac4784c93e631fc7f07fcf7b9fdf89e2  Kexts/VoodooPS2Controller.kext/Contents/PlugIns/VoodooPS2Mouse.kext/Contents/MacOS/VoodooPS2Mouse
++c3b95b3b8b54f9efbb9362d9dd3c29a354bb45e2dbc50a2ca3ec54f0f94bfc58  Kexts/AirportItlwm.kext/Contents/MacOS/AirportItlwm
++74c5cbc2dbeba0aec76f53582c350d7d2b42dc93f23a81884f288805c7add662  Kexts/BrightnessKeys.kext/Contents/MacOS/BrightnessKeys
++690b96189491b9d6f64aa552da6684714d80ade4ad4ec9027251c3257a2d16e8  Kexts/AppleALC.kext/Contents/MacOS/AppleALC
++b0d0715dfb49b6ea15208cdfa0f99373e2e62ee4e2a02448462252ef6721b416  Kexts/TGLDmic.kext/Contents/MacOS/TGLDmic
++88fb291ad23260a9e7d0152c5b4514c2002a3c24cc404358a0a9b764760b9fd0  Kexts/VoodooI2C.kext/Contents/PlugIns/VoodooI2CServices.kext/Contents/MacOS/VoodooI2CServices
++6e0a635871df21fa556e490da6a416764483e1f427768fd4b93085fe3a03e0de  Kexts/VoodooI2C.kext/Contents/PlugIns/VoodooGPIO.kext/Contents/MacOS/VoodooGPIO
++6d3a60417f5b2cd19f588d4cb5bd6eee753af177b2acc8cf0cea5cd01a225648  Kexts/VoodooI2C.kext/Contents/MacOS/VoodooI2C
++68c2eea6e6e9d4057a0888203db711310a8a597996c811ffaac112042f4424ff  Kexts/VoodooI2C.kext/Contents/PlugIns/VoodooInput.kext/Contents/MacOS/VoodooInput
++efc02b32690a58daad1d1e7108df83fa4914a0e4b2a3814f60dd2a1f580e0642  Kexts/VoodooI2CHID.kext/Contents/MacOS/VoodooI2CHID
++af2a3a6790a37f5ba71fbeaebc4e4e0d4f44cbbd6966089f0a8f7a454175213a  Kexts/ECEnabler.kext/Contents/MacOS/ECEnabler
++2f0b3525cd85e803b8247ff959f16e3f434d3b8126328e11086b9c0bfddf9216  Kexts/SMCBatteryManager.kext/Contents/MacOS/SMCBatteryManager
++e2b5ae657b93c5d746acaa40652f6af96a305a892111f1dd0c8ea6a717a6c109  Kexts/IntelBluetoothFirmware.kext/Contents/MacOS/IntelBluetoothFirmware
++a0f75047d3f33dcd6143bb3200a5a4ef99f163bb3435dd04757bd68547259322  Kexts/IntelBTPatcher.kext/Contents/MacOS/IntelBTPatcher
++f3244382a43866138ff449b14f1e54fb069ad3e4b14cbc753858650efdbbce52  Kexts/BlueToolFixup.kext/Contents/MacOS/BlueToolFixup
++449128057e799ebb544ba40951a502f04a6a583c0aafaa9520018edc3a42553f  Kexts/S0ixStandby.kext/Contents/MacOS/S0ixStandby
++11ba0b763d765fb82187214d1fa2ee5a9330f851461c12e34d532b7b91097875  OpenCore.efi
++cf2df818f7510ca1be321f1ff6481fcbe246c92b16a905ffc5ff654158e05b66  Drivers/OpenRuntime.efi
++ad071af5173d840ad9061a6c62b0f6171fd9f1fda7c44cd95705b432dfdfd1cb  Drivers/OpenHfsPlus.efi
++a92af4a7f6bbafb30abe0605a02d8746cafd7aa3006cf5fbc0b0ee9e795da879  Drivers/OpenCanopy.efi
+diff --git a/profiles/lenovo-82nc/config.template.plist b/profiles/lenovo-82nc/config.template.plist
+new file mode 100644
+index 0000000..835acd8
+--- /dev/null
++++ b/profiles/lenovo-82nc/config.template.plist
+@@ -0,0 +1,1823 @@
++<?xml version="1.0" encoding="UTF-8"?>
++<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
++<plist version="1.0">
++<dict>
++	<key>#WARNING - 1</key>
++	<string>This is just a sample. Do NOT try loading it.</string>
++	<key>#WARNING - 2</key>
++	<string>Ensure you understand EVERY field before booting.</string>
++	<key>#WARNING - 3</key>
++	<string>In most cases recommended to use Sample.plist</string>
++	<key>#WARNING - 4</key>
++	<string>Use SampleCustom.plist only for special cases.</string>
++	<key>ACPI</key>
++	<dict>
++		<key>Add</key>
++		<array>
++			<dict>
++				<key>Comment</key>
++				<string>Intel XCPM plugin</string>
++				<key>Enabled</key>
++				<true/>
++				<key>Path</key>
++				<string>SSDT-PLUG-DRTNIA.aml</string>
++			</dict>
++			<dict>
++				<key>Comment</key>
++				<string>Laptop EC condition and USB power</string>
++				<key>Enabled</key>
++				<true/>
++				<key>Path</key>
++				<string>SSDT-EC-USBX-LAPTOP.aml</string>
++			</dict>
++			<dict>
++				<key>Comment</key>
++				<string>82NC PCH xHCI native USB port enumeration</string>
++				<key>Enabled</key>
++				<true/>
++				<key>Path</key>
++				<string>SSDT-RHUB-82NC.aml</string>
++			</dict>
++			<dict>
++				<key>Comment</key>
++				<string>82NC select legacy RTC for Darwin</string>
++				<key>Enabled</key>
++				<true/>
++				<key>Path</key>
++				<string>SSDT-RTC-82NC.aml</string>
++			</dict>
++			<dict>
++				<key>Comment</key>
++				<string>82NC backlight device on PC00.GFX0, UID 19</string>
++				<key>Enabled</key>
++				<true/>
++				<key>Path</key>
++				<string>SSDT-PNLF-82NC.aml</string>
++			</dict>
++			<dict>
++				<key>Comment</key>
++				<string>82NC TPD0 I2C HID polling to free I2C1 PCI interrupt</string>
++				<key>Enabled</key>
++				<true/>
++				<key>Path</key>
++				<string>SSDT-TPD0-82NC.aml</string>
++			</dict>
++			<dict>
++				<key>Comment</key>
++				<string>82NC expose native low-power ACPI device on Darwin</string>
++				<key>Enabled</key>
++				<true/>
++				<key>Path</key>
++				<string>SSDT-PEPD-82NC.aml</string>
++			</dict>
++			<dict>
++				<key>Comment</key>
++				<string>S0ixStandby Darwin Deep Idle support</string>
++				<key>Enabled</key>
++				<true/>
++				<key>Path</key>
++				<string>SSDT-DEEPIDLE.aml</string>
++			</dict>
++		</array>
++		<key>Delete</key>
++		<array/>
++		<key>Patch</key>
++		<array>
++			<dict>
++				<key>Base</key>
++				<string></string>
++				<key>BaseSkip</key>
++				<integer>0</integer>
++				<key>Comment</key>
++				<string>82NC skip unresolved \_SB.PC00.XHCI.RHUB.HS09</string>
++				<key>Count</key>
++				<integer>1</integer>
++				<key>Enabled</key>
++				<true/>
++				<key>Find</key>
++				<data>
++				EDVcLwVfU0JfUEMwMFhIQ0lSSFVCSFMwORQOX1VQQwCk
++				R1VQQwAK/xQNX1BMRACkR1BMRAAA
++				</data>
++				<key>Limit</key>
++				<integer>0</integer>
++				<key>Mask</key>
++				<data>
++				</data>
++				<key>OemTableId</key>
++				<data>
++				Q0ItMDEAAAA=
++				</data>
++				<key>Replace</key>
++				<data>
++				o6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Oj
++				o6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Oj
++				</data>
++				<key>ReplaceMask</key>
++				<data>
++				</data>
++				<key>Skip</key>
++				<integer>0</integer>
++				<key>TableLength</key>
++				<integer>2869</integer>
++				<key>TableSignature</key>
++				<data>
++				U1NEVA==
++				</data>
++			</dict>
++			<dict>
++				<key>Base</key>
++				<string></string>
++				<key>BaseSkip</key>
++				<integer>0</integer>
++				<key>Comment</key>
++				<string>82NC skip unresolved \_SB.PC00.XHCI.RHUB.HS10</string>
++				<key>Count</key>
++				<integer>1</integer>
++				<key>Enabled</key>
++				<true/>
++				<key>Find</key>
++				<data>
++				EEcRXC8FX1NCX1BDMDBYSENJUkhVQkhTMTAURgRfVVBD
++				AKA0kZNcLwNfU0JfUEMwMENOSVABk1wvBV9TQl9QQzAw
++				UlAwM1BYU1hXSVNUAaRHVVBDAAr/oQmkR1VQQwAK/xRG
++				BF9QTEQAoDSRk1wvA19TQl9QQzAwQ05JUAGTXC8FX1NC
++				X1BDMDBSUDAzUFhTWFdJU1QBpEdQTEQACgqhCaRHUExE
++				AAoKoDeQWxJTWEkxAFsSU1hQMQCgJpCUU1hJMQCTU1hQ
++				MQoKW4IVQ0lSXxQPX0FEUgCkcgoKU1hJMQCgN5BbElNY
++				STIAWxJTWFAyAKAmkJRTWEkyAJNTWFAyCgpbghVDSVIy
++				FA9fQURSAKRyCgpTWEkyAA==
++				</data>
++				<key>Limit</key>
++				<integer>0</integer>
++				<key>Mask</key>
++				<data>
++				</data>
++				<key>OemTableId</key>
++				<data>
++				Q0ItMDEAAAA=
++				</data>
++				<key>Replace</key>
++				<data>
++				o6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Oj
++				o6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Oj
++				o6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Oj
++				o6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Oj
++				o6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Oj
++				o6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Oj
++				o6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Oj
++				o6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Oj
++				o6Ojo6Ojo6Ojo6Ojo6Ojow==
++				</data>
++				<key>ReplaceMask</key>
++				<data>
++				</data>
++				<key>Skip</key>
++				<integer>0</integer>
++				<key>TableLength</key>
++				<integer>2869</integer>
++				<key>TableSignature</key>
++				<data>
++				U1NEVA==
++				</data>
++			</dict>
++			<dict>
++				<key>Base</key>
++				<string></string>
++				<key>BaseSkip</key>
++				<integer>0</integer>
++				<key>Comment</key>
++				<string>82NC skip unresolved \_SB.PC00.I2C0.TPD0</string>
++				<key>Count</key>
++				<integer>1</integer>
++				<key>Enabled</key>
++				<true/>
++				<key>Find</key>
++				<data>
++				EEkMVFBEMAhURF9QEhUBXC8EX1NCX1BDMDBJMkMwUFhU
++				QwZJQzBEVERfRAZcLwRfU0JfUEMwMEkyQzBPTlRNVERf
++				QxQzUFMwWAigCZNURF9DAKQAeHRbM1REX0MACxAnAGBy
++				VERfRFZSUkRhoAqVYGFbInRhYAAUBlBTM1gIFBpfUFIw
++				AKANk19TVEEKD6RURF9QoQWkEgIAFBpfUFIzAKANk19T
++				VEEKD6RURF9QoQWkEgIAFApfUFMwAFBTMFgUCl9QUzMA
++				UFMzWA==
++				</data>
++				<key>Limit</key>
++				<integer>0</integer>
++				<key>Mask</key>
++				<data>
++				</data>
++				<key>OemTableId</key>
++				<data>
++				Q0ItMDEAAAA=
++				</data>
++				<key>Replace</key>
++				<data>
++				o6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Oj
++				o6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Oj
++				o6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Oj
++				o6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Oj
++				o6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Oj
++				o6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Oj
++				o6Ojow==
++				</data>
++				<key>ReplaceMask</key>
++				<data>
++				</data>
++				<key>Skip</key>
++				<integer>0</integer>
++				<key>TableLength</key>
++				<integer>20072</integer>
++				<key>TableSignature</key>
++				<data>
++				U1NEVA==
++				</data>
++			</dict>
++			<dict>
++				<key>Base</key>
++				<string></string>
++				<key>BaseSkip</key>
++				<integer>0</integer>
++				<key>Comment</key>
++				<string>82NC skip unresolved \_SB.PC00.I2C1.TPL1</string>
++				<key>Count</key>
++				<integer>1</integer>
++				<key>Enabled</key>
++				<true/>
++				<key>Find</key>
++				<data>
++				EEkMVFBMMQhURF9QEhUBXC8EX1NCX1BDMDBJMkMxUFhU
++				QwZJQzFEVERfRAZcLwRfU0JfUEMwMEkyQzFPTlRNVERf
++				QxQzUFMwWAigCZNURF9DAKQAeHRbM1REX0MACxAnAGBy
++				VERfRFZSUkRhoAqVYGFbInRhYAAUBlBTM1gIFBpfUFIw
++				AKANk19TVEEKD6RURF9QoQWkEgIAFBpfUFIzAKANk19T
++				VEEKD6RURF9QoQWkEgIAFApfUFMwAFBTMFgUCl9QUzMA
++				UFMzWA==
++				</data>
++				<key>Limit</key>
++				<integer>0</integer>
++				<key>Mask</key>
++				<data>
++				</data>
++				<key>OemTableId</key>
++				<data>
++				Q0ItMDEAAAA=
++				</data>
++				<key>Replace</key>
++				<data>
++				o6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Oj
++				o6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Oj
++				o6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Oj
++				o6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Oj
++				o6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Oj
++				o6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Oj
++				o6Ojow==
++				</data>
++				<key>ReplaceMask</key>
++				<data>
++				</data>
++				<key>Skip</key>
++				<integer>0</integer>
++				<key>TableLength</key>
++				<integer>20072</integer>
++				<key>TableSignature</key>
++				<data>
++				U1NEVA==
++				</data>
++			</dict>
++			<dict>
++				<key>Base</key>
++				<string></string>
++				<key>BaseSkip</key>
++				<integer>0</integer>
++				<key>Comment</key>
++				<string>82NC skip unresolved \_SB.PC00.I2C2.TPL1</string>
++				<key>Count</key>
++				<integer>1</integer>
++				<key>Enabled</key>
++				<true/>
++				<key>Find</key>
++				<data>
++				EEkMVFBMMQhURF9QEhUBXC8EX1NCX1BDMDBJMkMyUFhU
++				QwZJQzFEVERfRAZcLwRfU0JfUEMwMEkyQzJPTlRNVERf
++				QxQzUFMwWAigCZNURF9DAKQAeHRbM1REX0MACxAnAGBy
++				VERfRFZSUkRhoAqVYGFbInRhYAAUBlBTM1gIFBpfUFIw
++				AKANk19TVEEKD6RURF9QoQWkEgIAFBpfUFIzAKANk19T
++				VEEKD6RURF9QoQWkEgIAFApfUFMwAFBTMFgUCl9QUzMA
++				UFMzWA==
++				</data>
++				<key>Limit</key>
++				<integer>0</integer>
++				<key>Mask</key>
++				<data>
++				</data>
++				<key>OemTableId</key>
++				<data>
++				Q0ItMDEAAAA=
++				</data>
++				<key>Replace</key>
++				<data>
++				o6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Oj
++				o6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Oj
++				o6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Oj
++				o6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Oj
++				o6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Oj
++				o6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Oj
++				o6Ojow==
++				</data>
++				<key>ReplaceMask</key>
++				<data>
++				</data>
++				<key>Skip</key>
++				<integer>0</integer>
++				<key>TableLength</key>
++				<integer>20072</integer>
++				<key>TableSignature</key>
++				<data>
++				U1NEVA==
++				</data>
++			</dict>
++			<dict>
++				<key>Base</key>
++				<string></string>
++				<key>BaseSkip</key>
++				<integer>0</integer>
++				<key>Comment</key>
++				<string>82NC I2C0.TPL1 keep DSDT _PS0 and _PS3</string>
++				<key>Count</key>
++				<integer>1</integer>
++				<key>Enabled</key>
++				<true/>
++				<key>Find</key>
++				<data>
++				EEkMVFBMMQhURF9QEhUBXC8EX1NCX1BDMDBJMkMwUFRQ
++				TAZJQzFEVERfRAZcLwRfU0JfUEMwMEkyQzBPTlRNVERf
++				QxQzUFMwWAigCZNURF9DAKQAeHRbM1REX0MACxAnAGBy
++				VERfRFZSUkRhoAqVYGFbInRhYAAUBlBTM1gIFBpfUFIw
++				AKANk19TVEEKD6RURF9QoQWkEgIAFBpfUFIzAKANk19T
++				VEEKD6RURF9QoQWkEgIAFApfUFMwAFBTMFgUCl9QUzMA
++				UFMzWA==
++				</data>
++				<key>Limit</key>
++				<integer>0</integer>
++				<key>Mask</key>
++				<data>
++				</data>
++				<key>OemTableId</key>
++				<data>
++				Q0ItMDEAAAA=
++				</data>
++				<key>Replace</key>
++				<data>
++				EEkMVFBMMQhURF9QEhUBXC8EX1NCX1BDMDBJMkMwUFRQ
++				TAZJQzFEVERfRAZcLwRfU0JfUEMwMEkyQzBPTlRNVERf
++				QxQzUFMwWAigCZNURF9DAKQAeHRbM1REX0MACxAnAGBy
++				VERfRFZSUkRhoAqVYGFbInRhYAAUBlBTM1gIFBpfUFIw
++				AKANk19TVEEKD6RURF9QoQWkEgIAFBpfUFIzAKANk19T
++				VEEKD6RURF9QoQWkEgIAo6Ojo6Ojo6Ojo6Ojo6Ojo6Oj
++				o6Ojow==
++				</data>
++				<key>ReplaceMask</key>
++				<data>
++				</data>
++				<key>Skip</key>
++				<integer>0</integer>
++				<key>TableLength</key>
++				<integer>20072</integer>
++				<key>TableSignature</key>
++				<data>
++				U1NEVA==
++				</data>
++			</dict>
++			<dict>
++				<key>Base</key>
++				<string></string>
++				<key>BaseSkip</key>
++				<integer>0</integer>
++				<key>Comment</key>
++				<string>82NC skip unresolved conditional XHCI HS14 scope</string>
++				<key>Count</key>
++				<integer>1</integer>
++				<key>Enabled</key>
++				<true/>
++				<key>Find</key>
++				<data>
++				EEsgLwVfU0JfUEMwMFhIQ0lSSFVCSFMxNAhTQURYEhcD
++				ABIJAgoHDAAAAIASCQIKEgwAAACAFCxTQURTCHBBVERW
++				iIOIU0FEWAEAAQBwQVREVoiDiFNBRFgKAgABAKRTQURY
++				CEJSRFkSFgIAEhIIChIKgAqACoAKgAqACoAKgBRCCEJS
++				RFMIcEJUU0WIg4hCUkRZAQABAHBCVEJSiIOIQlJEWQEA
++				CgIAcEJFRDKIg4hCUkRZAQAKAwBwQkVEM4iDiEJSRFkB
++				AAoEAHBCVExFiIOIQlJEWQEACgUAcEJUTDKIg4hCUkRZ
++				AQAKBgBwQlRMTIiDiEJSRFkBAAoHAKRCUkRZCEVDS1kS
++				CQIAEgUCChIAFBtFQ0tWCHBDRUNWiIOIRUNLWQEAAQCk
++				RUNLWQhSRExZCmkUSQRfRFNNDKA6k2gREwoQ4PQQqqyB
++				M0Kr9jsqxQ4o2aAVk2oAoAmTaQCkEQMBA6EGpBEDAQCg
++				CpNqAXBrUkRMWaQAoQakEQMBAFuEQgVCVFJUBQAAFAhf
++				U1RBAKQBFAZfT05fABQGX09GRgAUMV9SU1QAcFsjQ05N
++				VOgDYKAak2AAQlRSSwBbIlJETFlCVFJLAVsiUkRMWVsn
++				Q05NVBQOX1BSUgCkEgYBQlRSVAhHUENYEhkDABIKAgoH
++				EgUDAAAAEgoCChISBQMAAAAUC0dQQ18IpEdQQ1g=
++				</data>
++				<key>Limit</key>
++				<integer>0</integer>
++				<key>Mask</key>
++				<data>
++				</data>
++				<key>OemTableId</key>
++				<data>
++				Q0ItMDEAAAA=
++				</data>
++				<key>Replace</key>
++				<data>
++				o6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Oj
++				o6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Oj
++				o6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Oj
++				o6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Oj
++				o6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Oj
++				o6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Oj
++				o6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Oj
++				o6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Oj
++				o6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Oj
++				o6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Oj
++				o6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Oj
++				o6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Oj
++				o6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Oj
++				o6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Oj
++				o6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Oj
++				o6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6Ojo6M=
++				</data>
++				<key>ReplaceMask</key>
++				<data>
++				</data>
++				<key>Skip</key>
++				<integer>0</integer>
++				<key>TableLength</key>
++				<integer>329902</integer>
++				<key>TableSignature</key>
++				<data>
++				RFNEVA==
++				</data>
++			</dict>
++			<dict>
++				<key>Base</key>
++				<string></string>
++				<key>BaseSkip</key>
++				<integer>0</integer>
++				<key>Comment</key>
++				<string>82NC I2C0 initialize firmware fields in supported AML</string>
++				<key>Count</key>
++				<integer>1</integer>
++				<key>Enabled</key>
++				<true/>
++				<key>Find</key>
++				<data>
++				CEkyQ04ACEkyQ1gAcFNEUzBJMkNOcABJMkNY
++				</data>
++				<key>Limit</key>
++				<integer>0</integer>
++				<key>Mask</key>
++				<data>
++				</data>
++				<key>OemTableId</key>
++				<data>
++				Q0ItMDEAAAA=
++				</data>
++				<key>Replace</key>
++				<data>
++				CEkyQ04ACEkyQ1gAoAsBcFNEUzBJMkNOo6Oj
++				</data>
++				<key>ReplaceMask</key>
++				<data>
++				</data>
++				<key>Skip</key>
++				<integer>0</integer>
++				<key>TableLength</key>
++				<integer>329902</integer>
++				<key>TableSignature</key>
++				<data>
++				RFNEVA==
++				</data>
++			</dict>
++			<dict>
++				<key>Base</key>
++				<string></string>
++				<key>BaseSkip</key>
++				<integer>0</integer>
++				<key>Comment</key>
++				<string>82NC I2C1 initialize firmware fields in supported AML</string>
++				<key>Count</key>
++				<integer>1</integer>
++				<key>Enabled</key>
++				<true/>
++				<key>Find</key>
++				<data>
++				CEkyQ04ACEkyQ1gAcFNEUzFJMkNOcAFJMkNY
++				</data>
++				<key>Limit</key>
++				<integer>0</integer>
++				<key>Mask</key>
++				<data>
++				</data>
++				<key>OemTableId</key>
++				<data>
++				Q0ItMDEAAAA=
++				</data>
++				<key>Replace</key>
++				<data>
++				CEkyQ04ACEkyQ1gBoAsBcFNEUzFJMkNOo6Oj
++				</data>
++				<key>ReplaceMask</key>
++				<data>
++				</data>
++				<key>Skip</key>
++				<integer>0</integer>
++				<key>TableLength</key>
++				<integer>329902</integer>
++				<key>TableSignature</key>
++				<data>
++				RFNEVA==
++				</data>
++			</dict>
++			<dict>
++				<key>Base</key>
++				<string></string>
++				<key>BaseSkip</key>
++				<integer>0</integer>
++				<key>Comment</key>
++				<string>82NC I2C3 initialize firmware fields in supported AML</string>
++				<key>Count</key>
++				<integer>1</integer>
++				<key>Enabled</key>
++				<true/>
++				<key>Find</key>
++				<data>
++				CEkyQ04ACEkyQ1gAcFNEUzNJMkNOcAoDSTJDWA==
++				</data>
++				<key>Limit</key>
++				<integer>0</integer>
++				<key>Mask</key>
++				<data>
++				</data>
++				<key>OemTableId</key>
++				<data>
++				Q0ItMDEAAAA=
++				</data>
++				<key>Replace</key>
++				<data>
++				CEkyQ04ACEkyQ1gKA6ALAXBTRFMzSTJDTqOjow==
++				</data>
++				<key>ReplaceMask</key>
++				<data>
++				</data>
++				<key>Skip</key>
++				<integer>0</integer>
++				<key>TableLength</key>
++				<integer>329902</integer>
++				<key>TableSignature</key>
++				<data>
++				RFNEVA==
++				</data>
++			</dict>
++			<dict>
++				<key>Base</key>
++				<string></string>
++				<key>BaseSkip</key>
++				<integer>0</integer>
++				<key>Comment</key>
++				<string>82NC SPI1 initialize firmware fields in supported AML</string>
++				<key>Count</key>
++				<integer>1</integer>
++				<key>Enabled</key>
++				<true/>
++				<key>Find</key>
++				<data>
++				CFNQSVAACFNQSVgAcFNEUzdTUElQcAoHU1BJWA==
++				</data>
++				<key>Limit</key>
++				<integer>0</integer>
++				<key>Mask</key>
++				<data>
++				</data>
++				<key>OemTableId</key>
++				<data>
++				Q0ItMDEAAAA=
++				</data>
++				<key>Replace</key>
++				<data>
++				CFNQSVAACFNQSVgKB6ALAXBTRFM3U1BJUKOjow==
++				</data>
++				<key>ReplaceMask</key>
++				<data>
++				</data>
++				<key>Skip</key>
++				<integer>0</integer>
++				<key>TableLength</key>
++				<integer>329902</integer>
++				<key>TableSignature</key>
++				<data>
++				RFNEVA==
++				</data>
++			</dict>
++			<dict>
++				<key>Base</key>
++				<string></string>
++				<key>BaseSkip</key>
++				<integer>0</integer>
++				<key>Comment</key>
++				<string>82NC SPI2 initialize firmware fields in supported AML</string>
++				<key>Count</key>
++				<integer>1</integer>
++				<key>Enabled</key>
++				<true/>
++				<key>Find</key>
++				<data>
++				CFNQSVAACFNQSVgAcFNEUzhTUElQcAoIU1BJWA==
++				</data>
++				<key>Limit</key>
++				<integer>0</integer>
++				<key>Mask</key>
++				<data>
++				</data>
++				<key>OemTableId</key>
++				<data>
++				Q0ItMDEAAAA=
++				</data>
++				<key>Replace</key>
++				<data>
++				CFNQSVAACFNQSVgKCKALAXBTRFM4U1BJUKOjow==
++				</data>
++				<key>ReplaceMask</key>
++				<data>
++				</data>
++				<key>Skip</key>
++				<integer>0</integer>
++				<key>TableLength</key>
++				<integer>329902</integer>
++				<key>TableSignature</key>
++				<data>
++				RFNEVA==
++				</data>
++			</dict>
++			<dict>
++				<key>Base</key>
++				<string></string>
++				<key>BaseSkip</key>
++				<integer>0</integer>
++				<key>Comment</key>
++				<string>82NC TPD0 preserve firmware CRS as XCRS</string>
++				<key>Count</key>
++				<integer>1</integer>
++				<key>Enabled</key>
++				<true/>
++				<key>Find</key>
++				<data>
++				FEwEX0NSUwCgDpVPU1lTC9wHpFNCRkmgHpNUUERNAKSE
++				SQ==
++				</data>
++				<key>Limit</key>
++				<integer>0</integer>
++				<key>Mask</key>
++				<data>
++				</data>
++				<key>OemTableId</key>
++				<data>
++				Q0ItMDEAAAA=
++				</data>
++				<key>Replace</key>
++				<data>
++				FEwEWENSUwCgDpVPU1lTC9wHpFNCRkmgHpNUUERNAKSE
++				SQ==
++				</data>
++				<key>ReplaceMask</key>
++				<data>
++				</data>
++				<key>Skip</key>
++				<integer>0</integer>
++				<key>TableLength</key>
++				<integer>0</integer>
++				<key>TableSignature</key>
++				<data>
++				RFNEVA==
++				</data>
++			</dict>
++			<dict>
++				<key>Base</key>
++				<string></string>
++				<key>BaseSkip</key>
++				<integer>0</integer>
++				<key>Comment</key>
++				<string>82NC rename PEPD._STA for Darwin visibility</string>
++				<key>Count</key>
++				<integer>1</integer>
++				<key>Enabled</key>
++				<true/>
++				<key>Find</key>
++				<data>
++				FCdfU1RBAKAekZKVT1NZUwvfB5CSlU9TWVML3AeTUzBJ
++				RAGkCg+kAA==
++				</data>
++				<key>Limit</key>
++				<integer>0</integer>
++				<key>Mask</key>
++				<data>
++				</data>
++				<key>OemTableId</key>
++				<data>
++				Q0ItMDEAAAA=
++				</data>
++				<key>Replace</key>
++				<data>
++				FCdYU1RBAKAekZKVT1NZUwvfB5CSlU9TWVML3AeTUzBJ
++				RAGkCg+kAA==
++				</data>
++				<key>ReplaceMask</key>
++				<data>
++				</data>
++				<key>Skip</key>
++				<integer>0</integer>
++				<key>TableLength</key>
++				<integer>329902</integer>
++				<key>TableSignature</key>
++				<data>
++				RFNEVA==
++				</data>
++			</dict>
++		</array>
++		<key>Quirks</key>
++		<dict>
++			<key>FadtEnableReset</key>
++			<false/>
++			<key>NormalizeHeaders</key>
++			<false/>
++			<key>RebaseRegions</key>
++			<false/>
++			<key>ResetHwSig</key>
++			<false/>
++			<key>ResetLogoStatus</key>
++			<true/>
++			<key>SyncTableIds</key>
++			<false/>
++		</dict>
++	</dict>
++	<key>Booter</key>
++	<dict>
++		<key>MmioWhitelist</key>
++		<array/>
++		<key>Patch</key>
++		<array/>
++		<key>Quirks</key>
++		<dict>
++			<key>AllowRelocationBlock</key>
++			<false/>
++			<key>AvoidRuntimeDefrag</key>
++			<true/>
++			<key>ClearTaskSwitchBit</key>
++			<false/>
++			<key>DevirtualiseMmio</key>
++			<false/>
++			<key>DisableSingleUser</key>
++			<false/>
++			<key>DisableVariableWrite</key>
++			<false/>
++			<key>DiscardHibernateMap</key>
++			<false/>
++			<key>EnableSafeModeSlide</key>
++			<true/>
++			<key>EnableWriteUnprotector</key>
++			<true/>
++			<key>FixupAppleEfiImages</key>
++			<true/>
++			<key>ForceBooterSignature</key>
++			<false/>
++			<key>ForceExitBootServices</key>
++			<false/>
++			<key>ProtectMemoryRegions</key>
++			<false/>
++			<key>ProtectSecureBoot</key>
++			<false/>
++			<key>ProtectUefiServices</key>
++			<false/>
++			<key>ProvideCustomSlide</key>
++			<true/>
++			<key>ProvideMaxSlide</key>
++			<integer>0</integer>
++			<key>RebuildAppleMemoryMap</key>
++			<false/>
++			<key>ResizeAppleGpuBars</key>
++			<integer>-1</integer>
++			<key>SetupVirtualMap</key>
++			<true/>
++			<key>SignalAppleOS</key>
++			<false/>
++			<key>SyncRuntimePermissions</key>
++			<true/>
++		</dict>
++	</dict>
++	<key>DeviceProperties</key>
++	<dict>
++		<key>Add</key>
++		<dict>
++			<key>PciRoot(0x0)/Pci(0x15,0x1)</key>
++			<dict>
++				<key>force-polling</key>
++				<data>
++				AQ==
++				</data>
++			</dict>
++			<key>PciRoot(0x0)/Pci(0x1F,0x3)</key>
++			<dict>
++				<key>layout-id</key>
++				<data>
++				FQAAAA==
++				</data>
++			</dict>
++			<key>PciRoot(0x0)/Pci(0x2,0x0)</key>
++			<dict>
++				<key>framebuffer-patch-enable</key>
++				<data>
++				AQAAAA==
++				</data>
++				<key>framebuffer-stolenmem</key>
++				<data>
++				AADAAw==
++				</data>
++			</dict>
++		</dict>
++		<key>Delete</key>
++		<dict/>
++	</dict>
++	<key>Kernel</key>
++	<dict>
++		<key>Add</key>
++		<array>
++			<dict>
++				<key>Arch</key>
++				<string>x86_64</string>
++				<key>BundlePath</key>
++				<string>Lilu.kext</string>
++				<key>Comment</key>
++				<string>Lilu 1.7.2</string>
++				<key>Enabled</key>
++				<true/>
++				<key>ExecutablePath</key>
++				<string>Contents/MacOS/Lilu</string>
++				<key>MaxKernel</key>
++				<string></string>
++				<key>MinKernel</key>
++				<string></string>
++				<key>PlistPath</key>
++				<string>Contents/Info.plist</string>
++			</dict>
++			<dict>
++				<key>Arch</key>
++				<string>x86_64</string>
++				<key>BundlePath</key>
++				<string>AMFIAnchor.kext</string>
++				<key>Comment</key>
++				<string>Graphics signing anchor provider</string>
++				<key>Enabled</key>
++				<true/>
++				<key>ExecutablePath</key>
++				<string>Contents/MacOS/AMFIAnchor</string>
++				<key>MaxKernel</key>
++				<string>24.99.99</string>
++				<key>MinKernel</key>
++				<string>24.0.0</string>
++				<key>PlistPath</key>
++				<string>Contents/Info.plist</string>
++			</dict>
++			<dict>
++				<key>Arch</key>
++				<string>x86_64</string>
++				<key>BundlePath</key>
++				<string>AMFIAnchorInjector.kext</string>
++				<key>Comment</key>
++				<string>WhateverXe Graphics signing CA</string>
++				<key>Enabled</key>
++				<true/>
++				<key>ExecutablePath</key>
++				<string></string>
++				<key>MaxKernel</key>
++				<string>24.99.99</string>
++				<key>MinKernel</key>
++				<string>24.0.0</string>
++				<key>PlistPath</key>
++				<string>Contents/Info.plist</string>
++			</dict>
++			<dict>
++				<key>Arch</key>
++				<string>x86_64</string>
++				<key>BundlePath</key>
++				<string>WhateverXe-0.8.6-RenderWait-20261129.kext</string>
++				<key>Comment</key>
++				<string>WhateverXe 0.8.6 PadCfgWake with panel PLL, retained CSB, and input wake</string>
++				<key>Enabled</key>
++				<true/>
++				<key>ExecutablePath</key>
++				<string>Contents/MacOS/WhateverXe</string>
++				<key>MaxKernel</key>
++				<string>24.99.99</string>
++				<key>MinKernel</key>
++				<string>24.0.0</string>
++				<key>PlistPath</key>
++				<string>Contents/Info.plist</string>
++			</dict>
++			<dict>
++				<key>Arch</key>
++				<string>x86_64</string>
++				<key>BundlePath</key>
++				<string>PC711Probe.kext</string>
++				<key>Comment</key>
++				<string>PC711Probe 1.8.1, SK hynix PCI 1C5C:174A</string>
++				<key>Enabled</key>
++				<true/>
++				<key>ExecutablePath</key>
++				<string>Contents/MacOS/PC711Probe</string>
++				<key>MaxKernel</key>
++				<string>24.99.99</string>
++				<key>MinKernel</key>
++				<string>20.0.0</string>
++				<key>PlistPath</key>
++				<string>Contents/Info.plist</string>
++			</dict>
++			<dict>
++				<key>Arch</key>
++				<string>x86_64</string>
++				<key>BundlePath</key>
++				<string>VirtualSMC.kext</string>
++				<key>Comment</key>
++				<string>VirtualSMC 1.3.8</string>
++				<key>Enabled</key>
++				<true/>
++				<key>ExecutablePath</key>
++				<string>Contents/MacOS/VirtualSMC</string>
++				<key>MaxKernel</key>
++				<string></string>
++				<key>MinKernel</key>
++				<string></string>
++				<key>PlistPath</key>
++				<string>Contents/Info.plist</string>
++			</dict>
++			<dict>
++				<key>Arch</key>
++				<string>x86_64</string>
++				<key>BundlePath</key>
++				<string>CpuTscSync.kext</string>
++				<key>Comment</key>
++				<string>CPU TSC synchronization</string>
++				<key>Enabled</key>
++				<true/>
++				<key>ExecutablePath</key>
++				<string>Contents/MacOS/CpuTscSync</string>
++				<key>MaxKernel</key>
++				<string></string>
++				<key>MinKernel</key>
++				<string></string>
++				<key>PlistPath</key>
++				<string>Contents/Info.plist</string>
++			</dict>
++			<dict>
++				<key>Arch</key>
++				<string>x86_64</string>
++				<key>BundlePath</key>
++				<string>VoodooPS2Controller.kext</string>
++				<key>Comment</key>
++				<string>PS/2 controller</string>
++				<key>Enabled</key>
++				<true/>
++				<key>ExecutablePath</key>
++				<string>Contents/MacOS/VoodooPS2Controller</string>
++				<key>MaxKernel</key>
++				<string></string>
++				<key>MinKernel</key>
++				<string></string>
++				<key>PlistPath</key>
++				<string>Contents/Info.plist</string>
++			</dict>
++			<dict>
++				<key>Arch</key>
++				<string>x86_64</string>
++				<key>BundlePath</key>
++				<string>VoodooPS2Controller.kext/Contents/PlugIns/VoodooPS2Keyboard.kext</string>
++				<key>Comment</key>
++				<string>Internal keyboard</string>
++				<key>Enabled</key>
++				<true/>
++				<key>ExecutablePath</key>
++				<string>Contents/MacOS/VoodooPS2Keyboard</string>
++				<key>MaxKernel</key>
++				<string></string>
++				<key>MinKernel</key>
++				<string></string>
++				<key>PlistPath</key>
++				<string>Contents/Info.plist</string>
++			</dict>
++			<dict>
++				<key>Arch</key>
++				<string>x86_64</string>
++				<key>BundlePath</key>
++				<string>VoodooPS2Controller.kext/Contents/PlugIns/VoodooPS2Mouse.kext</string>
++				<key>Comment</key>
++				<string>PS/2 pointing device</string>
++				<key>Enabled</key>
++				<true/>
++				<key>ExecutablePath</key>
++				<string>Contents/MacOS/VoodooPS2Mouse</string>
++				<key>MaxKernel</key>
++				<string></string>
++				<key>MinKernel</key>
++				<string></string>
++				<key>PlistPath</key>
++				<string>Contents/Info.plist</string>
++			</dict>
++			<dict>
++				<key>Arch</key>
++				<string>x86_64</string>
++				<key>BundlePath</key>
++				<string>AirportItlwm.kext</string>
++				<key>Comment</key>
++				<string>Intel AX201 A0F0 native Wi-Fi - Sequoia build 7204c69</string>
++				<key>Enabled</key>
++				<true/>
++				<key>ExecutablePath</key>
++				<string>Contents/MacOS/AirportItlwm</string>
++				<key>MaxKernel</key>
++				<string>24.99.99</string>
++				<key>MinKernel</key>
++				<string>24.2.0</string>
++				<key>PlistPath</key>
++				<string>Contents/Info.plist</string>
++			</dict>
++			<dict>
++				<key>Arch</key>
++				<string>x86_64</string>
++				<key>BundlePath</key>
++				<string>BrightnessKeys.kext</string>
++				<key>Comment</key>
++				<string>82NC ACPI brightness keys</string>
++				<key>Enabled</key>
++				<true/>
++				<key>ExecutablePath</key>
++				<string>Contents/MacOS/BrightnessKeys</string>
++				<key>MaxKernel</key>
++				<string>24.99.99</string>
++				<key>MinKernel</key>
++				<string>24.0.0</string>
++				<key>PlistPath</key>
++				<string>Contents/Info.plist</string>
++			</dict>
++			<dict>
++				<key>Arch</key>
++				<string>x86_64</string>
++				<key>BundlePath</key>
++				<string>AppleALC.kext</string>
++				<key>Comment</key>
++				<string>82NC Realtek ALC287</string>
++				<key>Enabled</key>
++				<true/>
++				<key>ExecutablePath</key>
++				<string>Contents/MacOS/AppleALC</string>
++				<key>MaxKernel</key>
++				<string>24.99.99</string>
++				<key>MinKernel</key>
++				<string>24.0.0</string>
++				<key>PlistPath</key>
++				<string>Contents/Info.plist</string>
++			</dict>
++			<dict>
++				<key>Arch</key>
++				<string>x86_64</string>
++				<key>BundlePath</key>
++				<string>TGLDmic.kext</string>
++				<key>Comment</key>
++				<string>Experimental Intel Tiger Lake SST digital mic for 82NC</string>
++				<key>Enabled</key>
++				<true/>
++				<key>ExecutablePath</key>
++				<string>Contents/MacOS/TGLDmic</string>
++				<key>MaxKernel</key>
++				<string>24.99.99</string>
++				<key>MinKernel</key>
++				<string>24.0.0</string>
++				<key>PlistPath</key>
++				<string>Contents/Info.plist</string>
++			</dict>
++			<dict>
++				<key>Arch</key>
++				<string>x86_64</string>
++				<key>BundlePath</key>
++				<string>VoodooI2C.kext/Contents/PlugIns/VoodooI2CServices.kext</string>
++				<key>Comment</key>
++				<string>VoodooI2C services</string>
++				<key>Enabled</key>
++				<true/>
++				<key>ExecutablePath</key>
++				<string>Contents/MacOS/VoodooI2CServices</string>
++				<key>MaxKernel</key>
++				<string>24.99.99</string>
++				<key>MinKernel</key>
++				<string>24.0.0</string>
++				<key>PlistPath</key>
++				<string>Contents/Info.plist</string>
++			</dict>
++			<dict>
++				<key>Arch</key>
++				<string>x86_64</string>
++				<key>BundlePath</key>
++				<string>VoodooI2C.kext/Contents/PlugIns/VoodooGPIO.kext</string>
++				<key>Comment</key>
++				<string>Tiger Lake GPIO support</string>
++				<key>Enabled</key>
++				<true/>
++				<key>ExecutablePath</key>
++				<string>Contents/MacOS/VoodooGPIO</string>
++				<key>MaxKernel</key>
++				<string>24.99.99</string>
++				<key>MinKernel</key>
++				<string>24.0.0</string>
++				<key>PlistPath</key>
++				<string>Contents/Info.plist</string>
++			</dict>
++			<dict>
++				<key>Arch</key>
++				<string>x86_64</string>
++				<key>BundlePath</key>
++				<string>VoodooI2C.kext</string>
++				<key>Comment</key>
++				<string>82NC Tiger Lake-LP I2C controller</string>
++				<key>Enabled</key>
++				<true/>
++				<key>ExecutablePath</key>
++				<string>Contents/MacOS/VoodooI2C</string>
++				<key>MaxKernel</key>
++				<string>24.99.99</string>
++				<key>MinKernel</key>
++				<string>24.0.0</string>
++				<key>PlistPath</key>
++				<string>Contents/Info.plist</string>
++			</dict>
++			<dict>
++				<key>Arch</key>
++				<string>x86_64</string>
++				<key>BundlePath</key>
++				<string>VoodooI2C.kext/Contents/PlugIns/VoodooInput.kext</string>
++				<key>Comment</key>
++				<string>Voodoo multitouch input</string>
++				<key>Enabled</key>
++				<true/>
++				<key>ExecutablePath</key>
++				<string>Contents/MacOS/VoodooInput</string>
++				<key>MaxKernel</key>
++				<string>24.99.99</string>
++				<key>MinKernel</key>
++				<string>24.0.0</string>
++				<key>PlistPath</key>
++				<string>Contents/Info.plist</string>
++			</dict>
++			<dict>
++				<key>Arch</key>
++				<string>x86_64</string>
++				<key>BundlePath</key>
++				<string>VoodooI2CHID.kext</string>
++				<key>Comment</key>
++				<string>82NC PNP0C50 I2C HID touchpad</string>
++				<key>Enabled</key>
++				<true/>
++				<key>ExecutablePath</key>
++				<string>Contents/MacOS/VoodooI2CHID</string>
++				<key>MaxKernel</key>
++				<string>24.99.99</string>
++				<key>MinKernel</key>
++				<string>24.0.0</string>
++				<key>PlistPath</key>
++				<string>Contents/Info.plist</string>
++			</dict>
++			<dict>
++				<key>Arch</key>
++				<string>x86_64</string>
++				<key>BundlePath</key>
++				<string>ECEnabler.kext</string>
++				<key>Comment</key>
++				<string>82NC embedded-controller battery field access</string>
++				<key>Enabled</key>
++				<true/>
++				<key>ExecutablePath</key>
++				<string>Contents/MacOS/ECEnabler</string>
++				<key>MaxKernel</key>
++				<string>24.99.99</string>
++				<key>MinKernel</key>
++				<string>24.0.0</string>
++				<key>PlistPath</key>
++				<string>Contents/Info.plist</string>
++			</dict>
++			<dict>
++				<key>Arch</key>
++				<string>x86_64</string>
++				<key>BundlePath</key>
++				<string>SMCBatteryManager.kext</string>
++				<key>Comment</key>
++				<string>82NC internal battery reporting</string>
++				<key>Enabled</key>
++				<true/>
++				<key>ExecutablePath</key>
++				<string>Contents/MacOS/SMCBatteryManager</string>
++				<key>MaxKernel</key>
++				<string>24.99.99</string>
++				<key>MinKernel</key>
++				<string>24.0.0</string>
++				<key>PlistPath</key>
++				<string>Contents/Info.plist</string>
++			</dict>
++			<dict>
++				<key>Arch</key>
++				<string>x86_64</string>
++				<key>BundlePath</key>
++				<string>IntelBluetoothFirmware.kext</string>
++				<key>Comment</key>
++				<string>Intel AX201 Bluetooth firmware</string>
++				<key>Enabled</key>
++				<true/>
++				<key>ExecutablePath</key>
++				<string>Contents/MacOS/IntelBluetoothFirmware</string>
++				<key>MaxKernel</key>
++				<string>24.99.99</string>
++				<key>MinKernel</key>
++				<string>24.0.0</string>
++				<key>PlistPath</key>
++				<string>Contents/Info.plist</string>
++			</dict>
++			<dict>
++				<key>Arch</key>
++				<string>x86_64</string>
++				<key>BundlePath</key>
++				<string>IntelBTPatcher.kext</string>
++				<key>Comment</key>
++				<string>Intel Bluetooth compatibility</string>
++				<key>Enabled</key>
++				<true/>
++				<key>ExecutablePath</key>
++				<string>Contents/MacOS/IntelBTPatcher</string>
++				<key>MaxKernel</key>
++				<string>24.99.99</string>
++				<key>MinKernel</key>
++				<string>24.0.0</string>
++				<key>PlistPath</key>
++				<string>Contents/Info.plist</string>
++			</dict>
++			<dict>
++				<key>Arch</key>
++				<string>x86_64</string>
++				<key>BundlePath</key>
++				<string>BlueToolFixup.kext</string>
++				<key>Comment</key>
++				<string>Sequoia Bluetooth compatibility</string>
++				<key>Enabled</key>
++				<true/>
++				<key>ExecutablePath</key>
++				<string>Contents/MacOS/BlueToolFixup</string>
++				<key>MaxKernel</key>
++				<string>24.99.99</string>
++				<key>MinKernel</key>
++				<string>24.0.0</string>
++				<key>PlistPath</key>
++				<string>Contents/Info.plist</string>
++			</dict>
++			<dict>
++				<key>Arch</key>
++				<string>x86_64</string>
++				<key>BundlePath</key>
++				<string>S0ixStandby.kext</string>
++				<key>Comment</key>
++				<string>S0ixStandby 0.5.20 D0 wake fix for 82NC Deep Idle test</string>
++				<key>Enabled</key>
++				<true/>
++				<key>ExecutablePath</key>
++				<string>Contents/MacOS/S0ixStandby</string>
++				<key>MaxKernel</key>
++				<string>24.99.99</string>
++				<key>MinKernel</key>
++				<string>24.0.0</string>
++				<key>PlistPath</key>
++				<string>Contents/Info.plist</string>
++			</dict>
++		</array>
++		<key>Block</key>
++		<array/>
++		<key>Emulate</key>
++		<dict>
++			<key>Cpuid1Data</key>
++			<data>
++			5QYHAAAAAAAAAAAAAAAAAA==
++			</data>
++			<key>Cpuid1Mask</key>
++			<data>
++			/////wAAAAAAAAAAAAAAAA==
++			</data>
++			<key>DummyPowerManagement</key>
++			<false/>
++			<key>MaxKernel</key>
++			<string></string>
++			<key>MinKernel</key>
++			<string></string>
++		</dict>
++		<key>Force</key>
++		<array/>
++		<key>Patch</key>
++		<array/>
++		<key>Quirks</key>
++		<dict>
++			<key>AppleCpuPmCfgLock</key>
++			<false/>
++			<key>AppleXcpmCfgLock</key>
++			<true/>
++			<key>AppleXcpmExtraMsrs</key>
++			<true/>
++			<key>AppleXcpmForceBoost</key>
++			<false/>
++			<key>CustomPciSerialDevice</key>
++			<false/>
++			<key>CustomSMBIOSGuid</key>
++			<true/>
++			<key>DisableIoMapper</key>
++			<true/>
++			<key>DisableIoMapperMapping</key>
++			<false/>
++			<key>DisableLinkeditJettison</key>
++			<true/>
++			<key>DisableRtcChecksum</key>
++			<false/>
++			<key>ExtendBTFeatureFlags</key>
++			<false/>
++			<key>ExternalDiskIcons</key>
++			<false/>
++			<key>ForceAquantiaEthernet</key>
++			<false/>
++			<key>ForceSecureBootScheme</key>
++			<false/>
++			<key>IncreasePciBarSize</key>
++			<false/>
++			<key>LapicKernelPanic</key>
++			<false/>
++			<key>LegacyCommpage</key>
++			<false/>
++			<key>PanicNoKextDump</key>
++			<true/>
++			<key>PowerTimeoutKernelPanic</key>
++			<true/>
++			<key>ProvideCurrentCpuInfo</key>
++			<false/>
++			<key>SetApfsTrimTimeout</key>
++			<integer>-1</integer>
++			<key>ThirdPartyDrives</key>
++			<false/>
++			<key>XhciPortLimit</key>
++			<false/>
++		</dict>
++		<key>Scheme</key>
++		<dict>
++			<key>CustomKernel</key>
++			<false/>
++			<key>FuzzyMatch</key>
++			<true/>
++			<key>KernelArch</key>
++			<string>Auto</string>
++			<key>KernelCache</key>
++			<string>Auto</string>
++		</dict>
++	</dict>
++	<key>Misc</key>
++	<dict>
++		<key>BlessOverride</key>
++		<array/>
++		<key>Boot</key>
++		<dict>
++			<key>ConsoleAttributes</key>
++			<integer>0</integer>
++			<key>HibernateMode</key>
++			<string>None</string>
++			<key>HibernateSkipsPicker</key>
++			<false/>
++			<key>HideAuxiliary</key>
++			<false/>
++			<key>InstanceIdentifier</key>
++			<string></string>
++			<key>LauncherOption</key>
++			<string>Full</string>
++			<key>LauncherPath</key>
++			<string>Default</string>
++			<key>PickerAttributes</key>
++			<integer>17</integer>
++			<key>PickerAudioAssist</key>
++			<false/>
++			<key>PickerMode</key>
++			<string>External</string>
++			<key>PickerVariant</key>
++			<string>Auto</string>
++			<key>PollAppleHotKeys</key>
++			<false/>
++			<key>ShowPicker</key>
++			<true/>
++			<key>TakeoffDelay</key>
++			<integer>0</integer>
++			<key>Timeout</key>
++			<integer>10</integer>
++		</dict>
++		<key>Debug</key>
++		<dict>
++			<key>AppleDebug</key>
++			<false/>
++			<key>ApplePanic</key>
++			<false/>
++			<key>DisableWatchDog</key>
++			<true/>
++			<key>DisplayDelay</key>
++			<integer>0</integer>
++			<key>DisplayLevel</key>
++			<integer>0</integer>
++			<key>LogModules</key>
++			<string>*</string>
++			<key>SysReport</key>
++			<true/>
++			<key>Target</key>
++			<integer>0</integer>
++		</dict>
++		<key>Entries</key>
++		<array/>
++		<key>Security</key>
++		<dict>
++			<key>AllowSetDefault</key>
++			<false/>
++			<key>ApECID</key>
++			<integer>0</integer>
++			<key>AuthRestart</key>
++			<false/>
++			<key>BlacklistAppleUpdate</key>
++			<true/>
++			<key>DmgLoading</key>
++			<string>Signed</string>
++			<key>EnablePassword</key>
++			<false/>
++			<key>ExposeSensitiveData</key>
++			<integer>6</integer>
++			<key>HaltLevel</key>
++			<integer>2147483648</integer>
++			<key>PasswordHash</key>
++			<data>
++			</data>
++			<key>PasswordSalt</key>
++			<data>
++			</data>
++			<key>ScanPolicy</key>
++			<integer>525571</integer>
++			<key>SecureBootModel</key>
++			<string>Disabled</string>
++			<key>Vault</key>
++			<string>Optional</string>
++		</dict>
++		<key>Serial</key>
++		<dict>
++			<key>Init</key>
++			<false/>
++			<key>Override</key>
++			<false/>
++		</dict>
++		<key>Tools</key>
++		<array/>
++	</dict>
++	<key>NVRAM</key>
++	<dict>
++		<key>Add</key>
++		<dict>
++			<key>7C436110-AB2A-4BBB-A880-FE41995C9F82</key>
++			<dict>
++				<key>boot-args</key>
++				<string>ps2kbdonly=1 -allow3d -disablegfxfirmware -igfxdvmt -tgldmic -nodisplaysleepDC6 -noDC9 dc6config=0 -s0ixwifipm -wex-tgl-s0-csb-resync -wex-tgl-panel-wake-pll -wex-inputwake -wex-tgl-render-wait-wa</string>
++				<key>csr-active-config</key>
++				<data>
++				AwgAAA==
++				</data>
++				<key>run-efi-updater</key>
++				<string>No</string>
++			</dict>
++		</dict>
++		<key>Delete</key>
++		<dict>
++			<key>7C436110-AB2A-4BBB-A880-FE41995C9F82</key>
++			<array>
++				<string>boot-args</string>
++				<string>csr-active-config</string>
++				<string>prev-lang:kbd</string>
++				<string>run-efi-updater</string>
++				<string>bluetoothExternalDongleFailed</string>
++				<string>bluetoothInternalControllerInfo</string>
++			</array>
++		</dict>
++		<key>LegacyOverwrite</key>
++		<false/>
++		<key>LegacySchema</key>
++		<dict/>
++		<key>WriteFlash</key>
++		<false/>
++	</dict>
++	<key>PlatformInfo</key>
++	<dict>
++		<key>Automatic</key>
++		<true/>
++		<key>CustomMemory</key>
++		<false/>
++		<key>Generic</key>
++		<dict>
++			<key>AdviseFeatures</key>
++			<false/>
++			<key>MLB</key>
++			<string></string>
++			<key>MaxBIOSVersion</key>
++			<false/>
++			<key>ProcessorType</key>
++			<integer>0</integer>
++			<key>ROM</key>
++			<data>
++			AAAAAAAA
++			</data>
++			<key>SpoofVendor</key>
++			<true/>
++			<key>SystemMemoryStatus</key>
++			<string>Auto</string>
++			<key>SystemProductName</key>
++			<string>MacBookPro16,2</string>
++			<key>SystemSerialNumber</key>
++			<string></string>
++			<key>SystemUUID</key>
++			<string></string>
++		</dict>
++		<key>UpdateDataHub</key>
++		<true/>
++		<key>UpdateNVRAM</key>
++		<true/>
++		<key>UpdateSMBIOS</key>
++		<true/>
++		<key>UpdateSMBIOSMode</key>
++		<string>Custom</string>
++		<key>UseRawUuidEncoding</key>
++		<false/>
++	</dict>
++	<key>UEFI</key>
++	<dict>
++		<key>APFS</key>
++		<dict>
++			<key>EnableJumpstart</key>
++			<true/>
++			<key>GlobalConnect</key>
++			<false/>
++			<key>HideVerbose</key>
++			<true/>
++			<key>JumpstartHotPlug</key>
++			<false/>
++			<key>MinDate</key>
++			<integer>0</integer>
++			<key>MinVersion</key>
++			<integer>0</integer>
++		</dict>
++		<key>AppleInput</key>
++		<dict>
++			<key>AppleEvent</key>
++			<string>Builtin</string>
++			<key>CustomDelays</key>
++			<false/>
++			<key>GraphicsInputMirroring</key>
++			<true/>
++			<key>KeyInitialDelay</key>
++			<integer>50</integer>
++			<key>KeySubsequentDelay</key>
++			<integer>5</integer>
++			<key>PointerDwellClickTimeout</key>
++			<integer>0</integer>
++			<key>PointerDwellDoubleClickTimeout</key>
++			<integer>0</integer>
++			<key>PointerDwellRadius</key>
++			<integer>0</integer>
++			<key>PointerPollMask</key>
++			<integer>-1</integer>
++			<key>PointerPollMax</key>
++			<integer>80</integer>
++			<key>PointerPollMin</key>
++			<integer>10</integer>
++			<key>PointerSpeedDiv</key>
++			<integer>1</integer>
++			<key>PointerSpeedMul</key>
++			<integer>1</integer>
++		</dict>
++		<key>Audio</key>
++		<dict>
++			<key>AudioCodec</key>
++			<integer>0</integer>
++			<key>AudioDevice</key>
++			<string>PciRoot(0x0)/Pci(0x1b,0x0)</string>
++			<key>AudioOutMask</key>
++			<integer>1</integer>
++			<key>AudioSupport</key>
++			<false/>
++			<key>DisconnectHda</key>
++			<false/>
++			<key>MaximumGain</key>
++			<integer>-15</integer>
++			<key>MinimumAssistGain</key>
++			<integer>-30</integer>
++			<key>MinimumAudibleGain</key>
++			<integer>-55</integer>
++			<key>PlayChime</key>
++			<string>Auto</string>
++			<key>ResetTrafficClass</key>
++			<false/>
++			<key>SetupDelay</key>
++			<integer>0</integer>
++		</dict>
++		<key>ConnectDrivers</key>
++		<true/>
++		<key>Drivers</key>
++		<array>
++			<dict>
++				<key>Arguments</key>
++				<string></string>
++				<key>Comment</key>
++				<string></string>
++				<key>Enabled</key>
++				<true/>
++				<key>HideVerbose</key>
++				<false/>
++				<key>LoadEarly</key>
++				<false/>
++				<key>Path</key>
++				<string>OpenRuntime.efi</string>
++			</dict>
++			<dict>
++				<key>Arguments</key>
++				<string></string>
++				<key>Comment</key>
++				<string></string>
++				<key>Enabled</key>
++				<true/>
++				<key>HideVerbose</key>
++				<false/>
++				<key>LoadEarly</key>
++				<false/>
++				<key>Path</key>
++				<string>OpenHfsPlus.efi</string>
++			</dict>
++			<dict>
++				<key>Arguments</key>
++				<string></string>
++				<key>Comment</key>
++				<string>Graphical OpenCore picker</string>
++				<key>Enabled</key>
++				<true/>
++				<key>HideVerbose</key>
++				<false/>
++				<key>LoadEarly</key>
++				<false/>
++				<key>Path</key>
++				<string>OpenCanopy.efi</string>
++			</dict>
++		</array>
++		<key>Input</key>
++		<dict>
++			<key>KeyFiltering</key>
++			<false/>
++			<key>KeyForgetThreshold</key>
++			<integer>5</integer>
++			<key>KeySupport</key>
++			<true/>
++			<key>KeySupportMode</key>
++			<string>Auto</string>
++			<key>KeySwap</key>
++			<false/>
++			<key>PointerSupport</key>
++			<false/>
++			<key>PointerSupportMode</key>
++			<string>ASUS</string>
++			<key>TimerResolution</key>
++			<integer>50000</integer>
++		</dict>
++		<key>Output</key>
++		<dict>
++			<key>ClearScreenOnModeSwitch</key>
++			<false/>
++			<key>ConsoleFont</key>
++			<string></string>
++			<key>ConsoleMode</key>
++			<string></string>
++			<key>DirectGopRendering</key>
++			<false/>
++			<key>ForceResolution</key>
++			<false/>
++			<key>GopBurstMode</key>
++			<false/>
++			<key>GopPassThrough</key>
++			<string>Disabled</string>
++			<key>IgnoreTextInGraphics</key>
++			<false/>
++			<key>InitialMode</key>
++			<string>Auto</string>
++			<key>ProvideConsoleGop</key>
++			<true/>
++			<key>ReconnectGraphicsOnConnect</key>
++			<false/>
++			<key>ReconnectOnResChange</key>
++			<false/>
++			<key>ReplaceTabWithSpace</key>
++			<false/>
++			<key>Resolution</key>
++			<string>Max</string>
++			<key>SanitiseClearScreen</key>
++			<false/>
++			<key>TextRenderer</key>
++			<string>BuiltinGraphics</string>
++			<key>UIScale</key>
++			<integer>0</integer>
++			<key>UgaPassThrough</key>
++			<false/>
++		</dict>
++		<key>ProtocolOverrides</key>
++		<dict>
++			<key>AppleAudio</key>
++			<false/>
++			<key>AppleBootPolicy</key>
++			<false/>
++			<key>AppleDebugLog</key>
++			<false/>
++			<key>AppleEg2Info</key>
++			<false/>
++			<key>AppleFramebufferInfo</key>
++			<false/>
++			<key>AppleImageConversion</key>
++			<false/>
++			<key>AppleImg4Verification</key>
++			<false/>
++			<key>AppleKeyMap</key>
++			<false/>
++			<key>AppleRtcRam</key>
++			<false/>
++			<key>AppleSecureBoot</key>
++			<false/>
++			<key>AppleSmcIo</key>
++			<false/>
++			<key>AppleUserInterfaceTheme</key>
++			<false/>
++			<key>DataHub</key>
++			<false/>
++			<key>DeviceProperties</key>
++			<false/>
++			<key>FirmwareVolume</key>
++			<true/>
++			<key>HashServices</key>
++			<false/>
++			<key>OSInfo</key>
++			<false/>
++			<key>PciIo</key>
++			<false/>
++			<key>UnicodeCollation</key>
++			<false/>
++		</dict>
++		<key>Quirks</key>
++		<dict>
++			<key>ActivateHpetSupport</key>
++			<false/>
++			<key>DisableSecurityPolicy</key>
++			<false/>
++			<key>EnableVectorAcceleration</key>
++			<true/>
++			<key>EnableVmx</key>
++			<false/>
++			<key>ExitBootServicesDelay</key>
++			<integer>0</integer>
++			<key>ForceOcWriteFlash</key>
++			<false/>
++			<key>ForgeUefiSupport</key>
++			<false/>
++			<key>IgnoreInvalidFlexRatio</key>
++			<false/>
++			<key>ReleaseUsbOwnership</key>
++			<false/>
++			<key>ReloadOptionRoms</key>
++			<false/>
++			<key>RequestBootVarRouting</key>
++			<true/>
++			<key>ResizeGpuBars</key>
++			<integer>-1</integer>
++			<key>ResizeUsePciRbIo</key>
++			<false/>
++			<key>ShimRetainProtocol</key>
++			<false/>
++			<key>TscSyncTimeout</key>
++			<integer>0</integer>
++			<key>UnblockFsConnect</key>
++			<false/>
++		</dict>
++		<key>ReservedMemory</key>
++		<array/>
++		<key>Unload</key>
++		<array/>
++	</dict>
++</dict>
++</plist>
+diff --git a/profiles/lenovo-82nc/s0ixstandby-wifi-d0.patch b/profiles/lenovo-82nc/s0ixstandby-wifi-d0.patch
+new file mode 100644
+index 0000000..6799923
+--- /dev/null
++++ b/profiles/lenovo-82nc/s0ixstandby-wifi-d0.patch
+@@ -0,0 +1,105 @@
++diff --git a/CHANGELOG.md b/CHANGELOG.md
++index c694958..f98a01e 100644
++--- a/CHANGELOG.md
+++++ b/CHANGELOG.md
++@@ -2,0 +3,8 @@
+++## 0.5.20 (unreleased)
+++
+++- Fix `-s0ixwifipm` on CNVi Wi-Fi: after Deep Idle wake, explicitly put the
+++  PCI function back into D0 before AirportItlwm resumes. The previous path
+++  left `00:14.3` in D3hot (`IOPCIPMCSState = 11`) while the driver was already
+++  active, causing a long NIC reinitialization and delayed DHCP after wake.
+++  Config-space BARs/command are restored if the function resets.
+++
++diff --git a/S0ixStandby/S0ixStandby.cpp b/S0ixStandby/S0ixStandby.cpp
++index 2497f46..6df2998 100644
++--- a/S0ixStandby/S0ixStandby.cpp
+++++ b/S0ixStandby/S0ixStandby.cpp
++@@ -31,3 +31,3 @@
++-//              -s0ixwifipm let IOPCIFamily put the Wi-Fi PCI function in D3 for
++-//                          sleep (enablePCIPowerManagement), with _PS3 and config
++-//                          restore on wake (experimental)
+++//              -s0ixwifipm put the Wi-Fi PCI function in D3 for Deep Idle and
+++//                          explicitly restore it to D0 before AirportItlwm wakes
+++//                          (experimental; fixes CNVi staying in D3hot)
++@@ -1038,0 +1039 @@ bool S0ixStandby::setupWifiPM()
+++	for (uint32_t i = 0; i < 16; i++) wifiCfg[i] = found->configRead32((UInt8)(i * 4));
++@@ -1043,2 +1044,39 @@ bool S0ixStandby::setupWifiPM()
++-// Re-asserts D3hot before each Deep Idle (in case firmware brought a device
++-// back to D0). Devices stay in D3hot after wake: they have no driver.
+++// IOPCIFamily puts the function in D3 for the halt, but on this CNVi it did
+++// not reliably return it to D0 before the driver's wake path. Force D0 and
+++// restore BARs/command if the function lost its config header.
+++void S0ixStandby::wifiWake()
+++{
+++	wifiWakeRestored = false;
+++	wifiPmcsrWake = 0xFFFF;
+++	if (!wifiDev || !wifiPmCap) return;
+++
+++	uint16_t pm = wifiDev->configRead16(wifiPmCap + 4);
+++	if (pm == 0xFFFF) return;
+++	if ((pm & 3) != 0) {
+++		// Bits 1:0 select D0; PME_Status is write-1-to-clear.
+++		wifiDev->configWrite16(wifiPmCap + 4, (uint16_t)(pm & ~0x8003u));
+++		IODelay(10000);   // PCI PM: 10 ms D3hot -> D0
+++		pm = wifiDev->configRead16(wifiPmCap + 4);
+++	}
+++
+++	if ((pm & 3) == 0) {
+++		bool reset = false;
+++		for (uint32_t i = 4; i <= 9; i++)
+++			if (wifiDev->configRead32((UInt8)(i * 4)) != wifiCfg[i]) reset = true;
+++		if (reset) {
+++			for (uint32_t i = 4; i <= 9; i++)
+++				wifiDev->configWrite32((UInt8)(i * 4), wifiCfg[i]);
+++			wifiDev->configWrite32(0x3C, wifiCfg[15]);
+++			wifiDev->configWrite16(kIOPCIConfigCommand, (uint16_t)wifiCfg[1]);
+++		}
+++		wifiWakeRestored = true;
+++	}
+++	wifiPmcsrWake = pm;
+++	if (wifiWakeRestored)
+++		LOG("Wi-Fi wake PMCSR D0 (0x%04x)", pm);
+++	else
+++		LOG("Wi-Fi wake D0 restore failed: PMCSR 0x%04x", pm);
+++}
+++
+++// Re-asserts D3hot before each Deep Idle for driverless devices. Devices stay
+++// in D3hot after wake: they have no driver.
++@@ -2264 +2302 @@ void S0ixStandby::onWake()
++-	wifiPmcsrWake = wifiDev ? wifiDev->configRead16(wifiPmCap + 4) : 0xFFFF;
+++	if (wifiDev) wifiWake();
++@@ -2463,3 +2501,5 @@ void S0ixStandby::publish()
++-		char w[96];
++-		snprintf(w, sizeof(w), "at sleep action D%u (0x%04x), at wake action D%u (0x%04x)",
++-		         snap.wifiPmcsrSleep & 3, snap.wifiPmcsrSleep, snap.wifiPmcsrWake & 3, snap.wifiPmcsrWake);
+++		uint16_t now = wifiDev->configRead16(wifiPmCap + 4);
+++		char w[160];
+++		snprintf(w, sizeof(w), "at sleep action D%u (0x%04x), wake restore D%u (0x%04x), now D%u (0x%04x)%s",
+++		         snap.wifiPmcsrSleep & 3, snap.wifiPmcsrSleep, snap.wifiPmcsrWake & 3, snap.wifiPmcsrWake,
+++		         now & 3, now, wifiWakeRestored ? ", D0 restore OK" : ", D0 restore not needed/failed");
++diff --git a/S0ixStandby/S0ixStandby.hpp b/S0ixStandby/S0ixStandby.hpp
++index c73f192..c0484ae 100644
++--- a/S0ixStandby/S0ixStandby.hpp
+++++ b/S0ixStandby/S0ixStandby.hpp
++@@ -242,4 +242,4 @@ private:
++-	// -s0ixwifipm: let IOPCIFamily put the Wi-Fi PCI function into D3 for
++-	// sleep (IOPCIDevice::enablePCIPowerManagement), as Apple's own drivers
++-	// do. IOPCIFamily then also runs the device's ACPI _PS3 and restores its
++-	// config space on wake. PMCSR is sampled at the sleep/wake actions.
+++	// -s0ixwifipm: put the Wi-Fi PCI function into D3 for Deep Idle and
+++	// explicitly return it to D0 before the AirportItlwm wake path. The
+++	// IOPCIFamily-only path left CNVi in D3hot while awake, which made the
+++	// driver reinitialize the NIC after every wake.
++@@ -251,0 +252,2 @@ private:
+++	uint32_t wifiCfg[16] {};
+++	bool wifiWakeRestored {false};
++@@ -253,0 +256 @@ private:
+++	void wifiWake();
++diff --git a/VERSION b/VERSION
++index 5ca9ac6..5025832 100644
++--- a/VERSION
+++++ b/VERSION
++@@ -1 +1 @@
++-0.5.19
+++0.5.20
 diff --git a/tests/README.md b/tests/README.md
-index 5f0e3b811cfa1d6e4dca9fffe57137da9a4fc635..516fa91e9e98af86b0834a2f0182ab6ceed5482e 100644
+index 5f0e3b8..516fa91 100644
 --- a/tests/README.md
 +++ b/tests/README.md
 @@ -46,6 +46,13 @@ This CPU check does not execute the donor's callback bodies, Lilu installation,
@@ -2305,7 +5018,7 @@ index 5f0e3b811cfa1d6e4dca9fffe57137da9a4fc635..516fa91e9e98af86b0834a2f0182ab6c
 +
 +**Retired ComboClock stage trace:** The standalone reason/stage recorder and its structural-only test were removed after 2026-11-19 real traces showed native `enableClocks()` entered and returned, disproving early guard rejection as that AUX-timeout cause. Clock target/begin, PLL ownership and native enable/disable now use the upstream 0.8.4 implementation unchanged. Existing `xelp_combo_clock_guard`, `tgl_clock_order`, `adls_clock_runtime` and `tgl_transition_live` protect underlying behavior. Retired source and tests remain in Git history; raw traces remain in the research archive. This does not establish PHY or clock electrical readiness.
 diff --git a/tests/compat_test_support.py b/tests/compat_test_support.py
-index c83a85491b74db6f61172a54c32eacb9e00d831a..ae7f761560f3e62c3d3a0656ba0704f7a3b5ce30 100644
+index c83a854..ae7f761 100644
 --- a/tests/compat_test_support.py
 +++ b/tests/compat_test_support.py
 @@ -27,6 +27,7 @@ def compile_fixture(directory, fixture):
@@ -2317,7 +5030,7 @@ index c83a85491b74db6f61172a54c32eacb9e00d831a..ae7f761560f3e62c3d3a0656ba0704f7
      subprocess.run(['clang++', '-std=c++17', '-O1', '-g',
                      '-fsanitize=address,undefined', '-fno-omit-frame-pointer',
 diff --git a/tests/fatal_log_storage.py b/tests/fatal_log_storage.py
-index 74bdf398f10486558c27e3e6e07241d50b85ef82..b87a3631fc633841c5e6497521491b86fc1c84b6 100644
+index 74bdf39..b87a363 100644
 --- a/tests/fatal_log_storage.py
 +++ b/tests/fatal_log_storage.py
 @@ -23,9 +23,11 @@ int main() {
@@ -2350,7 +5063,7 @@ index 74bdf398f10486558c27e3e6e07241d50b85ef82..b87a3631fc633841c5e6497521491b86
  }
  '''
 diff --git a/tests/fixtures/boot_argument_names.json b/tests/fixtures/boot_argument_names.json
-index b2f569bc3a981eb4c403215509e4e383a6192e8c..632370a25da387ac1a937fbc44af21f4f832b44b 100644
+index b2f569b..632370a 100644
 --- a/tests/fixtures/boot_argument_names.json
 +++ b/tests/fixtures/boot_argument_names.json
 @@ -116,6 +116,13 @@
@@ -2377,7 +5090,7 @@ index b2f569bc3a981eb4c403215509e4e383a6192e8c..632370a25da387ac1a937fbc44af21f4
 +  "-wex-tgl-edp-refdiag": ["-wex-tgl-displaywake-pwm"]
  }
 diff --git a/tests/tgl_aux_live.py b/tests/tgl_aux_live.py
-index 1bde887c678f8005f9f5e8e3d3d7dfc3777db5b2..59a93d969d90b3e9aa1cde0506aaa37d1be8cf8f 100644
+index 1bde887..59a93d9 100644
 --- a/tests/tgl_aux_live.py
 +++ b/tests/tgl_aux_live.py
 @@ -3,7 +3,7 @@
@@ -2430,7 +5143,7 @@ index 1bde887c678f8005f9f5e8e3d3d7dfc3777db5b2..59a93d969d90b3e9aa1cde0506aaa37d
   quiet=true;
   tglAUXRecord(port,0,false,0,1,8,0x80010303,0x01010101);
 diff --git a/tests/tgl_aux_observer_fixture.cpp b/tests/tgl_aux_observer_fixture.cpp
-index 789805052aaa4659277cbaef9f2c068c65eb8711..507d815c342cedbd43301ee464ee4f43cc8e2308 100644
+index 7898050..507d815 100644
 --- a/tests/tgl_aux_observer_fixture.cpp
 +++ b/tests/tgl_aux_observer_fixture.cpp
 @@ -14,6 +14,8 @@ int mutex; int *tglAUXLock = &mutex;
@@ -2443,7 +5156,7 @@ index 789805052aaa4659277cbaef9f2c068c65eb8711..507d815c342cedbd43301ee464ee4f43
  bool tglQuietTraining() { return quiet; }
  void clock_get_uptime(uint64_t *p) { *p = 42; }
 diff --git a/tests/tgl_combo_pll_write.py b/tests/tgl_combo_pll_write.py
-index 4b8447fa0019edef5b2a01f4aa33a275f45e6d2f..d8fb17c063a4d93fb50f830d922b5e024d1d4a50 100644
+index 4b8447f..d8fb17c 100644
 --- a/tests/tgl_combo_pll_write.py
 +++ b/tests/tgl_combo_pll_write.py
 @@ -16,21 +16,43 @@ if len(sys.argv)>1:
@@ -2517,8 +5230,54 @@ index 4b8447fa0019edef5b2a01f4aa33a275f45e6d2f..d8fb17c063a4d93fb50f830d922b5e02
  }
  '''.replace('GUARD',guard)
  with tempfile.TemporaryDirectory() as tmp:
+diff --git a/tests/tgl_cps_color_pipe.py b/tests/tgl_cps_color_pipe.py
+index 94783bb..d2f2aff 100644
+--- a/tests/tgl_cps_color_pipe.py
++++ b/tests/tgl_cps_color_pipe.py
+@@ -4,7 +4,11 @@ from pathlib import Path
+ import hashlib,re,subprocess,sys,tempfile,struct
+ s=(Path(__file__).resolve().parents[1]/'WhateverXe/kern_xe.cpp').read_text()
+ d=Path(sys.argv[1]).read_bytes()
+-assert hashlib.sha256(d).hexdigest()=='bd1a21f5e622aadabdab6441f6b5c38ed73fa3053c783fdf0fb7e4b309f273d0'
++assert hashlib.sha256(d).hexdigest() in {
++ 'bd1a21f5e622aadabdab6441f6b5c38ed73fa3053c783fdf0fb7e4b309f273d0',
++ # Sequoia donor installed with the qualified 82NC Graphics profile.
++ '6c8ab6cce50b9529679ee4fdf5b1c37d091677d945076f41cb4b7f8196c51449',
++}
+ for name,at in [('cpsAllocHead',0x10924),('cpsCPUHead',0x10b60),('cpsGPUHead',0x13e7c),('cpsPointer',0x7c208),('cpsRelease',0x26683),('cpsRestoreHead',0x7c392),('cpsRestoreCall',0x7c129),('contextCacheHead',0x7b9d4)]:
+  vals=re.search(r'const uint8_t '+name+r'\[\] \{([^}]+)',s)[1]
+  b=bytes(int(v.strip(),0) for v in vals.split(','));assert b==d[at:at+len(b)],name
+@@ -58,6 +62,19 @@ int main(int argc,char**argv){
+  uint8_t image[0x1200];memset(image,0x5A,sizeof(image));consume(ctx,image,code+0x7c208);
+  assert(*(uint32_t*)(image+0x104c)==(addr|5));for(unsigned i=0;i<sizeof(image);++i)if(i<0x104c||i>=0x1050)assert(image[i]==0x5A);
+  page[4000]=0x42;assert(tglCPSPrepare(owner));assert(allocations==1&&page[4000]==0x42); // reuse never rewrites
++ // Wa_1409804808 adds only bit 8 in the existing masked write.
++ tglDisablePushConstantDereferenceHold=true;
++ assert(tglCPSPrepare(owner) && allocations==1 && !memcmp(page,payload,sizeof(payload)));
++ put(owner,0x13f8,nullptr);
++ assert(tglCPSPrepare(owner) && allocations==2);
++ auto enabledPayload=std::vector<uint32_t>(payload,payload+sizeof(payload)/sizeof(*payload));
++ enabledPayload[7]=0x41004100;
++ assert(!memcmp(page,enabledPayload.data(),sizeof(payload)));
++ for(uint32_t old=0;old<65536;++old){
++  const auto word=enabledPayload[7],mask=word>>16;
++  assert(((old&~mask)|(word&mask))==(old|0x4100));
++ }
++ tglDisablePushConstantDereferenceHold=false;
+  put(owner,0x13f8,nullptr);memset(image,0x5A,sizeof(image));consume(ctx,image,code+0x7c208);for(auto b:image)assert(b==0x5A);
+  for(auto bad:{0ULL,1ULL,0x100000000ULL}){addr=bad;auto n=released;assert(!tglCPSPrepare(owner));assert(released==n+1&&*(void**)(owner+0x13f8)==nullptr);}
+  addr=0x34567000;cpuFail=true;assert(!tglCPSPrepare(owner));cpuFail=false;
+@@ -101,7 +118,7 @@ int main(int argc,char**argv){
+  initOK=false;assert(!tglContextCacheInit(ctx,task,nullptr,0));initOK=true;tglContextCacheEnabled=false;
+  assert(tglContextCacheInit(ctx,task,nullptr,0));assert(!memcmp(page,before.data(),sizeof(page)));
+  puts("PASS: optional 8KiB allocation keeps native batch, separate indirect page, immutable reuse, constructor failure/non-RCS/no-op paths");
+- puts("PASS: native per-context pointer consumer; GGTT prerequisite, 4KiB extent, valid/force bits, reuse and failure release; CPS plus early-read masked bit14, FF timer and 3-pair LRI extent");
++ puts("PASS: native per-context pointer consumer; GGTT prerequisite, 4KiB extent, valid/force bits, reuse and failure release; masked ROW_CHICKEN2 bits preserve LRI extent");
+ }
+ """.replace('HELPER',helper)
+ with tempfile.TemporaryDirectory(prefix='tgl-cps-context-') as t:
 diff --git a/tests/tgl_csb.cpp b/tests/tgl_csb.cpp
-index a8cf54ab71c9486d4daffd95f956bec827cb6eda..ab1670165d710ddc69c7871bcb280f9913865927 100644
+index a8cf54a..ab16701 100644
 --- a/tests/tgl_csb.cpp
 +++ b/tests/tgl_csb.cpp
 @@ -55,6 +55,138 @@ static void fresh(State &state, IO &io) {
@@ -2672,7 +5431,7 @@ index a8cf54ab71c9486d4daffd95f956bec827cb6eda..ab1670165d710ddc69c7871bcb280f99
  	// Only documented read/write fields may change. This does not model GPU
 diff --git a/tests/tgl_csb_install.py b/tests/tgl_csb_install.py
 new file mode 100644
-index 0000000000000000000000000000000000000000..b4c014d22b56a699378112a0ce467b7764f9f2f0
+index 0000000..b4c014d
 --- /dev/null
 +++ b/tests/tgl_csb_install.py
 @@ -0,0 +1,278 @@
@@ -2956,7 +5715,7 @@ index 0000000000000000000000000000000000000000..b4c014d22b56a699378112a0ce467b77
 +    subprocess.run([str(exe)], check=True)
 diff --git a/tests/tgl_csb_wake_path.py b/tests/tgl_csb_wake_path.py
 new file mode 100644
-index 0000000000000000000000000000000000000000..df2b25c33ffc4dd76674b4d3193a298462ec86a6
+index 0000000..df2b25c
 --- /dev/null
 +++ b/tests/tgl_csb_wake_path.py
 @@ -0,0 +1,128 @@
@@ -3090,7 +5849,7 @@ index 0000000000000000000000000000000000000000..df2b25c33ffc4dd76674b4d3193a2984
 +    raise SystemExit(1)
 diff --git a/tests/tgl_edp_panel_observer.py b/tests/tgl_edp_panel_observer.py
 new file mode 100644
-index 0000000000000000000000000000000000000000..934d6c036f0b2cc0f0ac230dbe8f5228c25ebadc
+index 0000000..934d6c0
 --- /dev/null
 +++ b/tests/tgl_edp_panel_observer.py
 @@ -0,0 +1,402 @@
@@ -3498,7 +6257,7 @@ index 0000000000000000000000000000000000000000..934d6c036f0b2cc0f0ac230dbe8f5228
 +    subprocess.run([str(p/"test")],check=True)
 diff --git a/tests/tgl_native_sleep_abi.py b/tests/tgl_native_sleep_abi.py
 new file mode 100644
-index 0000000000000000000000000000000000000000..bad1019f5809f4b9ee5eb6269f67c325047da0cc
+index 0000000..bad1019
 --- /dev/null
 +++ b/tests/tgl_native_sleep_abi.py
 @@ -0,0 +1,91 @@
@@ -3595,7 +6354,7 @@ index 0000000000000000000000000000000000000000..bad1019f5809f4b9ee5eb6269f67c325
 +print('NOTE: call order is static; IRQ race and actual Deep Idle path remain unverified')
 diff --git a/tests/tgl_s0_evidence.cpp b/tests/tgl_s0_evidence.cpp
 new file mode 100644
-index 0000000000000000000000000000000000000000..48f6a0ea8edc5701a0969de623e634a60b96683c
+index 0000000..48f6a0e
 --- /dev/null
 +++ b/tests/tgl_s0_evidence.cpp
 @@ -0,0 +1,39 @@
@@ -3640,7 +6399,7 @@ index 0000000000000000000000000000000000000000..48f6a0ea8edc5701a0969de623e634a6
 +}
 diff --git a/tests/tgl_s0_evidence_routes.py b/tests/tgl_s0_evidence_routes.py
 new file mode 100644
-index 0000000000000000000000000000000000000000..175271486db7fa001c87d0d18934244e100c3fa9
+index 0000000..1752714
 --- /dev/null
 +++ b/tests/tgl_s0_evidence_routes.py
 @@ -0,0 +1,98 @@
@@ -3744,7 +6503,7 @@ index 0000000000000000000000000000000000000000..175271486db7fa001c87d0d18934244e
 +    subprocess.run([str(p/'test')],check=True)
 diff --git a/tests/tgl_s0_irq_boundary.py b/tests/tgl_s0_irq_boundary.py
 new file mode 100644
-index 0000000000000000000000000000000000000000..496c940ca6c18ab8c1f095f5919a7e15a2c909a3
+index 0000000..496c940
 --- /dev/null
 +++ b/tests/tgl_s0_irq_boundary.py
 @@ -0,0 +1,76 @@
@@ -3826,7 +6585,7 @@ index 0000000000000000000000000000000000000000..496c940ca6c18ab8c1f095f5919a7e15
 +print("NOTE: hardware ForceWake/IRQ safety and wake recovery still unverified")
 diff --git a/tests/tgl_s0_snapshot_boundary.py b/tests/tgl_s0_snapshot_boundary.py
 new file mode 100644
-index 0000000000000000000000000000000000000000..ff2d8c0fcc9cecff9a20c5fc8a47a3802c6b8651
+index 0000000..ff2d8c0
 --- /dev/null
 +++ b/tests/tgl_s0_snapshot_boundary.py
 @@ -0,0 +1,145 @@
@@ -3976,7 +6735,7 @@ index 0000000000000000000000000000000000000000..ff2d8c0fcc9cecff9a20c5fc8a47a380
 +    subprocess.run(['clang++','-std=c++17','-O1','-g','-fsanitize=address,undefined','-I'+str(ROOT/'WhateverXe'),str(p/'window.cpp'),'-o',str(p/'window')],check=True)
 +    subprocess.run([str(p/'window')],check=True)
 diff --git a/tests/xelp_combo_clock.cpp b/tests/xelp_combo_clock.cpp
-index eb9175661f8a946a6ece7167e5f915c98f3cf661..6590a302cee65d8f97a63cd0eba799b3d4f338c9 100644
+index eb91756..6590a30 100644
 --- a/tests/xelp_combo_clock.cpp
 +++ b/tests/xelp_combo_clock.cpp
 @@ -7,6 +7,20 @@ int main(){
@@ -4001,7 +6760,7 @@ index eb9175661f8a946a6ece7167e5f915c98f3cf661..6590a302cee65d8f97a63cd0eba799b3
   for(unsigned pll=0;pll<2;++pll)for(bool gated:{false,true}) {
    ClockSnapshot s;s.layout=Layout::Display13;s.mux[0]=0x800|pll|(gated?0x400U:0U);s.enable[pll]=0xCC000000;
 diff --git a/tests/xelp_forcewake_irq.py b/tests/xelp_forcewake_irq.py
-index 92069d0148fcefbb609574824460ac1e7d455783..9145f0ea943aa9dcd5f7bff89f755c487cd1c9d1 100644
+index 92069d0..9145f0e 100644
 --- a/tests/xelp_forcewake_irq.py
 +++ b/tests/xelp_forcewake_irq.py
 @@ -8,7 +8,7 @@ p=argparse.ArgumentParser();p.add_argument('--donor',type=pathlib.Path);a=p.pars
@@ -4038,7 +6797,7 @@ index 92069d0148fcefbb609574824460ac1e7d455783..9145f0ea943aa9dcd5f7bff89f755c48
  prefix=r'''
  #include <cstdint>
 diff --git a/tools/test.py b/tools/test.py
-index cfbf11b4195b652d57c1a7f25e354f776f737af9..70160f26ccbada6d9cb0c0bad0b8a1864bf1b230 100644
+index cfbf11b..70160f2 100644
 --- a/tools/test.py
 +++ b/tools/test.py
 @@ -21,7 +21,7 @@ display_contract_adapter tgl_agdc_aux_observer xe_data_access adls_aux_parent ad

@@ -2,10 +2,12 @@
 
 中文 · [English](README.en.md)
 
-2026-11-29 实机状态记录。目标系统为 macOS Sequoia 15.8.3（24H241，Intel x86_64），OpenCore SMBIOS 为 `MacBookPro16,2`。本仓库提供双语说明、脱敏配置、ACPI 源码、自定义补丁，以及一个需要联网补全的 EFI 发布种子。
+2026-12-01 实机状态记录。目标系统为 macOS Sequoia 15.8.3（24H241，Intel x86_64），OpenCore SMBIOS 为 `MacBookPro16,2`。本仓库提供双语说明、脱敏配置、ACPI 源码、自定义补丁，以及一个需要联网补全的 EFI 发布种子。
 
 > [!IMPORTANT]
-> 仓库内的 EFI 是**重建种子，不是从当前启动分区逐字节导出的镜像，也不是下载后即可直接启动的完整包**。检查时内部 EFI 分区无法挂载，因此无法取得正在使用的精确目录。必须先运行 `python3 scripts/complete-efi.py` 补齐上游文件；补全后的组合也尚未做过启动测试。下文“已验证”只描述 2026-11-29 原 U 盘 EFI 的实机状态，不能套用到发布 ZIP 或脚本补全后的目录。
+> 仓库内的 EFI 是**重建种子，不是从当前启动分区逐字节导出的镜像，也不是下载后即可直接启动的完整包**。初始采集时内部 EFI 分区无法挂载；2026-12-01 已通过管理员授权挂载并写入 `-nopsr`，同时更新了公开种子。仓库仍不是完整即启包，必须先运行 `python3 scripts/complete-efi.py` 补齐上游文件；补全后的组合尚未整体做启动测试。下文“已验证”分别注明 2026-11-29 原 U 盘 EFI 与 2026-12-01 当前 EFI 的测试范围，不能套用到发布 ZIP 或脚本补全后的目录。
+
+> **2026-12-01 更新：** 当前 EFI 已加入 `-nopsr`，并替换为包含 Tiger Lake `Wa_1409804808` 的 WhateverXe 构建。内屏熄屏/亮屏后连续观察 14 分 36 秒，未再出现 VBL 超时或 GPU 重置。技术细节与回滚步骤见 [PSR / VBL 修复记录](docs/psr-vbl-wake-fix.md)。
 
 ## 机型和适用范围
 
@@ -25,6 +27,8 @@
 
 [下载 `82nc-2026.12.01` 发布页中的 `Lenovo-82NC-i5-11320H-16GB-PC711-512GB-EFI.zip`](../../releases/tag/82nc-2026.12.01)
 
+> 现有 `82nc-2026.12.01` 发布资产生成于本次 `-nopsr` 验证之前。下载发布 ZIP 时请先确认其中的 `config.plist` 已包含 `-nopsr`；本仓库 `main` 分支已包含该更新。
+
 发布 ZIP 和仓库检出均只包含可合法分发、可核验的种子文件。**精确目标配置在运行补全脚本前是不完整的。** 在解压后的发布目录或仓库根目录执行：
 
 ```sh
@@ -42,7 +46,7 @@ python3 scripts/complete-efi.py
 | --- | --- |
 | [`EFI/BOOT/BOOTx64.efi`](EFI/BOOT/BOOTx64.efi)、[`EFI/OC/OpenCore.efi`](EFI/OC/OpenCore.efi)、[`OpenRuntime.efi`](EFI/OC/Drivers/OpenRuntime.efi) | 来自本机先前保存的 EFI staging。文件中的构建标识为 OpenCore 1.0.8 **DEBUG** 核心，而不是 RELEASE 核心 |
 | [`OpenCanopy.efi`](EFI/OC/Drivers/OpenCanopy.efi) 与 Resources | OpenCanopy 来自 OpenCore 1.0.8 **RELEASE**；Resources 由补全脚本从上方固定的 OcBinaryData 提交下载。当前启动分区的精确 OpenCanopy/Resources 无法读取 |
-| [`Kexts`](EFI/OC/Kexts/) 与 [`ACPI`](EFI/OC/ACPI/) | 仓库种子包含可分发的留存/自定义文件；缺失上游文件由补全脚本取得。最终 WhateverXe RenderWait 与 S0ixStandby D0 构建包含在档案中，36 个原机记录项在组装后按 [active-files.sha256](active-files.sha256) 核对 |
+| [`Kexts`](EFI/OC/Kexts/) 与 [`ACPI`](EFI/OC/ACPI/) | 仓库种子包含可分发的留存/自定义文件；缺失上游文件由补全脚本取得。WhateverXe 已更新为 2026-12-01 构建，包含 `Wa_1409804808` 且 SHA-256 为 `79985c10…e725c9`；S0ixStandby D0 构建保持不变。36 个记录项在组装后按 [active-files.sha256](active-files.sha256) 核对 |
 | [`EFI/OC/config.plist`](EFI/OC/config.plist) | 从 [config.template.plist](config.template.plist) 生成的公开脱敏配置。它不是包含原机身份值的私有配置 |
 | TGLDmic 系统侧包 | [`downloads/TGLDmic-0.5.0-Siri-Fix.pkg`](downloads/TGLDmic-0.5.0-Siri-Fix.pkg) 是未签名、仅安装 HAL 的包；源码变更见 [`patches/tgldmic-halsiri.patch`](patches/tgldmic-halsiri.patch) |
 | 源码与校验材料 | [ACPI DSL](acpi/)、[WhateverXe 补丁](patches/whateverxe-0.8.6-lenovo-82nc.patch)、[S0ixStandby 补丁](patches/s0ixstandby-wifi-d0.patch)、[SHA256SUMS.txt](SHA256SUMS.txt) 与相关许可证 |
@@ -78,7 +82,7 @@ pkgutil --pkg-info com.labrouss.TGLDmic.driver.pkg
 
 ## 发布种子与组装后校验
 
-`SHA256SUMS.txt` 只校验 GitHub/发布 ZIP **实际分发的组装前文件**。先核对它，再运行补全脚本；只有补全之后，`active-files.sha256` 才能检查原机记录的 36 个启用文件：
+`SHA256SUMS.txt` 只校验 GitHub/发布 ZIP **实际分发的组装前文件**。先核对它，再运行补全脚本；只有补全之后，`active-files.sha256` 才能检查 2026-12-01 基线的 36 个启用文件：
 
 ```sh
 shasum -a 256 -c SHA256SUMS.txt
@@ -91,7 +95,7 @@ plutil -lint EFI/OC/config.plist
 /path/to/OpenCore-1.0.8/Utilities/ocvalidate/ocvalidate EFI/OC/config.plist
 ```
 
-`active-files.sha256` 不是发布 ZIP 的完整文件清单，也不能在组装前使用；它只对应原机记录的 36 个启用文件。`config.plist` 因必须由每位用户填写唯一 SMBIOS，不应期待在修改后仍与发布时哈希相同。两套哈希和结构校验全部成功，也只证明文件来源、完整性与配置结构，不等于补全后的重建包已在你的机器上安全启动。
+`active-files.sha256` 不是发布 ZIP 的完整文件清单，也不能在组装前使用；它对应 2026-12-01 基线的 36 个启用文件，其中 WhateverXe 已更新为本次验证构建。`config.plist` 因必须由每位用户填写唯一 SMBIOS，不应期待在修改后仍与发布时哈希相同。两套哈希和结构校验全部成功，也只证明文件来源、完整性与配置结构，不等于补全后的重建包已在你的机器上安全启动。
 
 ## 使用与手动重建顺序
 
@@ -111,7 +115,7 @@ plutil -lint EFI/OC/config.plist
 | --- | --- | --- |
 | Lilu | 1.7.2 | 补丁框架。[Lilu](https://github.com/acidanthera/Lilu) |
 | AMFIAnchor / AMFIAnchorInjector | 0.1.2 / 1.0.0 | WhateverXe-Graphics 所需的加载组件。[AMFIAnchor](https://github.com/b00t0x/AMFIAnchor) |
-| WhateverXe | 0.8.6，82NC RenderWait 构建 | Iris Xe 加速、内屏和输入唤醒。构建输出在 EFI 中使用 `WhateverXe-0.8.6-RenderWait-20261129.kext` |
+| WhateverXe | 0.8.6，82NC RenderWait 2026-12-01 构建 | Iris Xe 加速、内屏和输入唤醒。包含 `Wa_1409804808` 的 `ROW_CHICKEN2` bit 8 修正。EFI 中沿用 `WhateverXe-0.8.6-RenderWait-20261129.kext` 名称，实际已验证二进制哈希为 `79985c106048bcf8dbcc2928f8aa40276ee1e332aba98b8c632a6110ede725c9` |
 | PC711Probe | 1.8.1 | 当前配置的 SK hynix PC711 SSD 匹配组件，由补全脚本取得；组装后可用原机 SHA-256 核对。[PC711Probe v1.8.1](https://github.com/hrx114514x/PC711Probe/releases/tag/v1.8.1) |
 | VirtualSMC / SMCBatteryManager | 1.3.8 | SMC 模拟与电池状态。[VirtualSMC](https://github.com/acidanthera/VirtualSMC) |
 | CpuTscSync | 1.1.2 | CPU TSC 同步。[CpuTscSync](https://github.com/acidanthera/CpuTscSync) |
@@ -126,7 +130,7 @@ plutil -lint EFI/OC/config.plist
 
 ### 构建两份本机补丁
 
-从本项目根目录执行下面的命令，替换 MacKernelSDK 和 Lilu 开发包路径。82NC 源码补丁应用于 WhateverXe 0.8.6 的固定提交。也可以直接检出 [已经应用补丁的 WhateverXe 源码提交](https://github.com/ayuanStear/WhateverXe/commit/007bc7afa44b71cb762ec20cd245996dca5721f4) 后构建。
+从本项目根目录执行下面的命令，替换 MacKernelSDK 和 Lilu 开发包路径。仓库中的补丁已更新到 2026-12-01，包含 Tiger Lake `Wa_1409804808`。请对固定上游提交应用本仓库补丁，不要只依赖旧源码快照。
 
 ```sh
 git clone https://github.com/b00t0x/WhateverXe.git
@@ -141,7 +145,7 @@ git -C WhateverXe apply "$PWD/patches/whateverxe-0.8.6-lenovo-82nc.patch"
 )
 ```
 
-将 `WhateverXe/build/82nc/WhateverXe.kext` 以模板规定名称复制到暂存的 EFI。原机加载的 Mach-O UUID 为 `583CB3D1-7E3A-3F48-8AA5-1456C51AB63C`。重编译的 UUID 与哈希可能因工具链和路径而变动。
+将 `WhateverXe/build/82nc/WhateverXe.kext` 以模板规定名称复制到暂存的 EFI。旧版原机加载的 Mach-O UUID 为 `583CB3D1-7E3A-3F48-8AA5-1456C51AB63C`。仓库内 2026-12-01 已验证构建的 SHA-256 为 `79985c106048bcf8dbcc2928f8aa40276ee1e332aba98b8c632a6110ede725c9`；重编译的 UUID 与哈希可能因工具链和路径而变动。
 
 在独立 S0ixStandby 检出中应用 [Wi-Fi D0 源码补丁](patches/s0ixstandby-wifi-d0.patch)。使用 Xcode 命令行工具和项目 Makefile 所需的 MacKernelSDK。
 
@@ -152,12 +156,12 @@ git -C S0ixStandby apply --unidiff-zero "$PWD/patches/s0ixstandby-wifi-d0.patch"
 make -C S0ixStandby SDK=/path/to/MacKernelSDK
 ```
 
-将 `S0ixStandby/build/Release/S0ixStandby.kext` 复制到暂存的 EFI。可以从 `EFI/OC` 运行 `shasum -a 256 -c /path/to/active-files.sha256` 核对原机使用的文件。
+将 `S0ixStandby/build/Release/S0ixStandby.kext` 复制到暂存的 EFI。可以从 `EFI/OC` 运行 `shasum -a 256 -c /path/to/active-files.sha256` 核对 2026-12-01 基线使用的文件。
 
 ## 补丁与配置
 
 ```text
-ps2kbdonly=1 -allow3d -disablegfxfirmware -igfxdvmt -tgldmic -nodisplaysleepDC6 -noDC9 dc6config=0 -s0ixwifipm -wex-tgl-s0-csb-resync -wex-tgl-panel-wake-pll -wex-inputwake -wex-tgl-render-wait-wa
+ps2kbdonly=1 -allow3d -disablegfxfirmware -igfxdvmt -tgldmic -nodisplaysleepDC6 -noDC9 dc6config=0 -s0ixwifipm -wex-tgl-s0-csb-resync -wex-tgl-panel-wake-pll -wex-inputwake -wex-tgl-render-wait-wa -nopsr
 ```
 
 | 区域 | 改动 |
@@ -166,6 +170,7 @@ ps2kbdonly=1 -allow3d -disablegfxfirmware -igfxdvmt -tgldmic -nodisplaysleepDC6 
 | 内屏 PLL | `-wex-tgl-panel-wake-pll` 在兼容的 eDP 恢复路径重新应用面板 PLL 配置。保留对实际观察到的显示 Doze/Wake 转换的处理 |
 | 深睡 GPU 上下文 | `-wex-tgl-s0-csb-resync` 记录关中断前的 CSB 状态。唤醒时检查队列是否仍相同，再选择保留或受保护的重新初始化。现有组合保留该参数 |
 | GPU 扫描线等待 | `-wex-tgl-render-wait-wa` 限定为物理 `8086:9A49` 与符合 ABI 的 Apple TGL 驱动，只在已取得 ForceWake 的渲染队列初始化、保留队列唤醒或 GPU 重置路径设置 `RING_PSMI_CTL 0x2050` 中的 `0x1080` 位。使用掩码写入和读取回验。参考 [i915 Tiger Lake workarounds](https://github.com/torvalds/linux/blob/v6.12/drivers/gpu/drm/i915/gt/intel_workarounds.c) 与 [WhateverXe XPS fork](https://github.com/jkbuha/WhateverXe) |
+| PSR / VBL | `-nopsr` 禁用 AppleIntelTGLGraphicsFramebuffer 的 Panel Self Refresh。熄屏/亮屏后曾出现 `startFrame == endFrame` 的 VBL 超时，并演变为 `WAIT_ON_SCANLINE`；禁用 PSR 后单轮 14 分 36 秒观察中未再出现新增 VBL 超时或 GPU 重置。详见 [PSR / VBL 修复记录](docs/psr-vbl-wake-fix.md) |
 | 键盘和触控板 | `-wex-inputwake` 配合 `ps2kbdonly=1`，包含 PS/2 IRQ1 与 Tiger Lake-LP GPI0 唤醒。测试版本使用 pin16 在 Deep Idle 前配置 IOAPIC 路由和低电平输入，唤醒后还原 PADCFG。VoodooI2C/HID 保持原版，I²C1 `force-polling` 为 Data `01` |
 | Wi-Fi | 本机 S0ixStandby 0.5.20 在 `-s0ixwifipm` 下使 CNVi 能从 D3 回到 D0。配置丢失时恢复 BAR 与 PCI command。最近一次 Deep Idle 报告记录了 D3 → D0 |
 | 声卡 / 核显设备属性 | `PciRoot(0x0)/Pci(0x1F,0x3)` 的 `layout-id` 为 Data `15000000`。`PciRoot(0x0)/Pci(0x2,0x0)` 的 `framebuffer-patch-enable` 为 `01000000`，`framebuffer-stolenmem` 为 `0000C003` |
@@ -181,10 +186,11 @@ ps2kbdonly=1 -allow3d -disablegfxfirmware -igfxdvmt -tgldmic -nodisplaysleepDC6 
 | **发布种子/脚本补全包：未启动验证** | 当前启动分区的精确 EFI 无法读取；发布种子必须先运行补全脚本，并取得目标 `927797d` VoodooI2C 构建。无论哈希是否通过，补全后的组合都没有继承 2026-11-29 原 U 盘 EFI 的启动验证结论 |
 | **原 U 盘 EFI：已验证** | 从原 U 盘启动。WhateverXe 构建 UUID 与引导参数匹配。内屏 2880 × 1800 @ 90 Hz，系统报告 Metal 2 |
 | **原 U 盘 EFI：已验证** | 用户确认触控板和内屏可用。电源日志记录了启用 RenderWait 后一次约 56 秒的插电 Deep Idle。用户确认此次恢复后触控板与内屏正常 |
+| **当前 EFI：2026-12-01 单轮已验证** | 在 `-nopsr` 生效的当前 EFI 上完成一次内屏熄屏/亮屏。亮屏后观察 14 分 36 秒：新增 `Wait for VBL timed out` 0、新增 GPU 进度/硬件错误 0、新增 `Kernel_*.gpuRestart` 0。熄屏与唤醒各出现 1 条扫描线/flip 告警，但未形成连续超时 |
 | **已观测** | `WEXTGLRenderWaitReady`、`WEXTGLPanelWakePLLReady`、`TGLS0SleepHookRouted`、`TGLCSB12Routed` 与 `WEXInputWakeReady` 均为 Yes。两次保护位检查均读回 `0x1090`，此轮没有触发实际补写。Wi-Fi PCI 状态报告 D3 → D0 |
 | **已加载，待功能测试** | 内置音频和麦克风设备可枚举。扬声器播放、耳机插孔、麦克风录音、蓝牙真实设备配对与音频链路，仍需分别测试。Wi-Fi 需补测重连延迟、吞吐及多次唤醒 |
 | **未通过此前验证** | AWDL 接口曾缺失，AirDrop 等连续互通功能未建立。以往实测 SLP_S0 为零，真正的 S0ix 驻留和睡眠功耗仍未达到验证目标 |
-| **待验证** | 唤醒后长期 Metal/UI 稳定性、新版的独立熄屏再亮屏循环、多轮过夜睡眠、仅电池、自动睡眠、合盖唤醒、触控板作为唯一唤醒源、显卡重置后的实际寄存器补写。旧版曾出现亮屏数分钟后 GPU 重置 |
+| **待验证** | 唤醒后长期 Metal/UI 稳定性、完整整机睡眠唤醒、多轮过夜睡眠、仅电池、自动睡眠、合盖唤醒、触控板作为唯一唤醒源、显卡重置后的实际寄存器补写。旧版曾出现亮屏数分钟后 GPU 重置；2026-12-01 的熄屏/亮屏单轮已通过 |
 | **待验证** | HDMI / 外接屏接入及睡眠恢复、Thunderbolt/USB4 热插拔、自动亮度、DRM 和长视频、AirPlay/Handoff/通用剪贴板、FileVault、恢复完整 SIP、拔掉 U 盘后的内部 EFI macOS/Windows 双启动 |
 
 源码针对性测试覆盖保留 CSB 唤醒、寄存器掩码写入、归属校验、无效读回和现有 ForceWake 平衡。测试用到的部分 Apple 驱动回放需要特定版本的原始 Mach-O。[config.template.plist](config.template.plist) 已通过 OpenCore 1.0.8 `ocvalidate`；这项结构校验不代表仓库重建 EFI 已完成实机启动测试。
@@ -193,15 +199,17 @@ ps2kbdonly=1 -allow3d -disablegfxfirmware -igfxdvmt -tgldmic -nodisplaysleepDC6 
 
 ```sh
 sysctl -n kern.bootargs
+sysctl -n kern.bootargs | grep -- '-nopsr'
 kmutil showloaded --list-only | grep -E 'WhateverXe|VoodooI2C|S0ixStandby'
 system_profiler SPDisplaysDataType | grep -E 'Metal Support|Online|Resolution'
 ioreg -l -w0 | grep -E 'WEXTGLRenderWait(Ready|Live)|WEXTGLPanelWakePLLReady|TGLS0SleepHookRouted|TGLCSB12Routed|WEXInputWakeReady|Wi-Fi PCI power state'
 ioreg -l -w0 | grep -E 'TPD0|VoodooI2CHIDDevice|VoodooI2CPrecisionTouchpadHIDEventDriver'
 pmset -g log | grep -E 'Entering Sleep|Wake from|Display is turned' | tail -30
+log show --last 20m --style compact --predicate 'process == "kernel" AND (eventMessage CONTAINS "Wait for VBL timed out" OR eventMessage CONTAINS "scanline not advancing" OR eventMessage CONTAINS "Flip called without enabling VBL")'
 ls -lt /Library/Logs/DiagnosticReports | grep -E 'gpuRestart|panic' | head
 ```
 
 1. 冷启动检查内屏、触控板和 Metal 2。分别做一次显示器熄屏/亮屏与真实 Deep Idle。两次亮屏后各使用至少 15 分钟。记录 GPU 重置增量与用户实际体验。
 2. 每次只改一个组件，保留一份可启动的 USB EFI。同一测试记录注明供电、唤醒方式、引导盘和 GPU 报告时间。
-3. 首次出现黑屏或输入失效时恢复上一版 `config.plist` 以及它引用的原 kext。旧版回滚检查点是 `WhateverXe-0.8.6-PadCfgWake-20261129-165306.kext`。现有 U 盘的 `82NC-tools/render-wait-20261129/restore-config.bat` 可从 Windows 还原对应 plist。
+3. 如果只需回退 PSR 实验，先删除 `-nopsr` 并恢复写入前的 `config.plist`，保留当前 kext。只有显示或输入仍然异常时，才恢复上一版完整 EFI/kext。旧版回滚检查点是 `WhateverXe-0.8.6-PadCfgWake-20261129-165306.kext`。现有 U 盘的 `82NC-tools/render-wait-20261129/restore-config.bat` 可从 Windows 还原对应 plist。
 4. 触控板冷启动回归时先核对 `TPD0 → VoodooI2CHID → AppleMultitouchDevice`。之前的 WakeReset VoodooI2C 实验包发生过冷启动控制器探测失败。

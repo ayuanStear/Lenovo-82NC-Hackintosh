@@ -2,10 +2,12 @@
 
 [简体中文](README.md) · English
 
-Machine-state record from November 29, 2026. The target is macOS Sequoia 15.8.3 (24H241, Intel x86_64), using `MacBookPro16,2` as the OpenCore SMBIOS. This repository provides bilingual documentation, a sanitized configuration, ACPI source, local patches, and an EFI release seed that must be completed online.
+Machine-state record updated December 1, 2026. The target is macOS Sequoia 15.8.3 (24H241, Intel x86_64), using `MacBookPro16,2` as the OpenCore SMBIOS. This repository provides bilingual documentation, a sanitized configuration, ACPI source, local patches, and an EFI release seed that must be completed online.
 
 > [!IMPORTANT]
-> The repository EFI is a **reconstruction seed, not a byte-for-byte export of the active boot partition or a complete boot-ready download**. The internal EFI partition could not be mounted during collection, so its exact current directory was unavailable. Run `python3 scripts/complete-efi.py` before the target profile is complete. The assembled result has not been boot-tested as a whole. “Verified” below refers only to the original USB EFI state observed on November 29, 2026; it does not apply to the release ZIP or the script-completed directory.
+> The repository EFI is a **reconstruction seed, not a byte-for-byte export of the active boot partition or a complete boot-ready download**. The internal EFI partition could not be mounted during the initial collection. On December 1, 2026 it was mounted with administrator authorization to apply `-nopsr` and update this public seed. The repository is still not a complete boot-ready package: run `python3 scripts/complete-efi.py` first, and note that the assembled result has not been boot-tested as a whole. “Verified” below states the scope separately for the original USB EFI observed on November 29, 2026 and the active EFI observed on December 1, 2026; it does not apply to the release ZIP or the script-completed directory.
+
+> **December 1, 2026 update:** the current EFI now includes `-nopsr` and a WhateverXe build containing Tiger Lake `Wa_1409804808`. After one internal-display off/on cycle, 14 minutes 36 seconds of post-wake observation produced no continuing VBL timeout and no GPU reset. See [PSR / VBL wake fix](docs/psr-vbl-wake-fix.md) for evidence and rollback.
 
 ## Hardware
 
@@ -25,6 +27,8 @@ Machine-state record from November 29, 2026. The target is macOS Sequoia 15.8.3 
 
 [Download `Lenovo-82NC-i5-11320H-16GB-PC711-512GB-EFI.zip` from the `82nc-2026.12.01` release page](../../releases/tag/82nc-2026.12.01)
 
+> The existing `82nc-2026.12.01` release asset predates the `-nopsr` validation. Check that its `config.plist` contains `-nopsr` before flashing; the `main` branch already contains the update.
+
 The release ZIP and repository checkout contain only the distributable, verifiable seed files. **The exact target profile is incomplete until the completion script has run.** From either the extracted release directory or the repository root, run:
 
 ```sh
@@ -42,7 +46,7 @@ The target input stack requires an upstream [VoodooI2C commit `927797d`](https:/
 | --- | --- |
 | [`EFI/BOOT/BOOTx64.efi`](EFI/BOOT/BOOTx64.efi), [`EFI/OC/OpenCore.efi`](EFI/OC/OpenCore.efi), and [`OpenRuntime.efi`](EFI/OC/Drivers/OpenRuntime.efi) | Recovered from an earlier EFI staging copy from this machine. Their embedded build markers identify an OpenCore 1.0.8 **DEBUG** core, not a RELEASE core |
 | [`OpenCanopy.efi`](EFI/OC/Drivers/OpenCanopy.efi) and Resources | OpenCanopy is from the OpenCore 1.0.8 **RELEASE** archive; Resources are downloaded by the completion script from the pinned OcBinaryData commit above. The exact OpenCanopy/Resources from the active boot partition could not be read |
-| [`Kexts`](EFI/OC/Kexts/) and [`ACPI`](EFI/OC/ACPI/) | The repository seed contains the distributable retained/custom files; the completion script retrieves missing upstream files. The final WhateverXe RenderWait and S0ixStandby D0 builds are part of the archive, and the 36 originally recorded items are checked after assembly against [active-files.sha256](active-files.sha256) |
+| [`Kexts`](EFI/OC/Kexts/) and [`ACPI`](EFI/OC/ACPI/) | The repository seed contains the distributable retained/custom files; the completion script retrieves missing upstream files. WhateverXe is updated to the December 1, 2026 build with `Wa_1409804808` and SHA-256 `79985c10…e725c9`; the S0ixStandby D0 build is unchanged. The 36 recorded items are checked after assembly against [active-files.sha256](active-files.sha256) |
 | [`EFI/OC/config.plist`](EFI/OC/config.plist) | Public sanitized configuration generated from [config.template.plist](config.template.plist). It is not the private configuration containing the original machine identity |
 | System-side TGLDmic package | [`downloads/TGLDmic-0.5.0-Siri-Fix.pkg`](downloads/TGLDmic-0.5.0-Siri-Fix.pkg) is an unsigned, HAL-only package; its source change is in [`patches/tgldmic-halsiri.patch`](patches/tgldmic-halsiri.patch) |
 | Source and verification materials | [ACPI DSL](acpi/), the [WhateverXe patch](patches/whateverxe-0.8.6-lenovo-82nc.patch), the [S0ixStandby patch](patches/s0ixstandby-wifi-d0.patch), [SHA256SUMS.txt](SHA256SUMS.txt), and related licenses |
@@ -78,7 +82,7 @@ pkgutil --pkg-info com.labrouss.TGLDmic.driver.pkg
 
 ## Verify the release seed and assembled profile
 
-`SHA256SUMS.txt` covers only the **pre-assembly files actually distributed** through GitHub and the release ZIP. Verify it first and then run the completion script. The 36 originally recorded enabled-file hashes can only be checked after assembly:
+`SHA256SUMS.txt` covers only the **pre-assembly files actually distributed** through GitHub and the release ZIP. Verify it first and then run the completion script. The 36 enabled-file hashes from the December 1 baseline can only be checked after assembly:
 
 ```sh
 shasum -a 256 -c SHA256SUMS.txt
@@ -91,7 +95,7 @@ plutil -lint EFI/OC/config.plist
 /path/to/OpenCore-1.0.8/Utilities/ocvalidate/ocvalidate EFI/OC/config.plist
 ```
 
-`active-files.sha256` is not a complete release-ZIP manifest and cannot be used before assembly; it covers only the 36 items recorded from the original active profile. Because every user must add a unique SMBIOS, a modified `config.plist` is not expected to retain its distribution hash. Passing both hash sets and the structural checks establishes provenance, integrity, and configuration validity; it does not prove that the script-completed reconstruction is safe to boot on your machine.
+`active-files.sha256` is not a complete release-ZIP manifest and cannot be used before assembly; it covers the 36 enabled files in the December 1 baseline, including the updated WhateverXe binary. Because every user must add a unique SMBIOS, a modified `config.plist` is not expected to retain its distribution hash. Passing both hash sets and the structural checks establishes provenance, integrity, and configuration validity; it does not prove that the script-completed reconstruction is safe to boot on your machine.
 
 ## Use or manually rebuild the USB EFI
 
@@ -111,7 +115,7 @@ The plist specifies the complete load order. Child plugins appear in order withi
 | --- | --- | --- |
 | Lilu | 1.7.2 | Patch framework. [Lilu](https://github.com/acidanthera/Lilu) |
 | AMFIAnchor / AMFIAnchorInjector | 0.1.2 / 1.0.0 | Loading components required by the WhateverXe-Graphics setup. [AMFIAnchor](https://github.com/b00t0x/AMFIAnchor) |
-| WhateverXe | 0.8.6, 82NC RenderWait build | Iris Xe acceleration, internal display and input wake. The EFI bundle is named `WhateverXe-0.8.6-RenderWait-20261129.kext` |
+| WhateverXe | 0.8.6, 82NC RenderWait December 1, 2026 build | Iris Xe acceleration, internal display and input wake. Includes the `ROW_CHICKEN2` bit 8 `Wa_1409804808` correction. The EFI bundle keeps the `WhateverXe-0.8.6-RenderWait-20261129.kext` name; the validated binary SHA-256 is `79985c106048bcf8dbcc2928f8aa40276ee1e332aba98b8c632a6110ede725c9` |
 | PC711Probe | 1.8.1 | Supports the SK hynix PC711 SSD and is retrieved by the completion script; its original-machine hash can be checked after assembly. [PC711Probe v1.8.1](https://github.com/hrx114514x/PC711Probe/releases/tag/v1.8.1) |
 | VirtualSMC / SMCBatteryManager | 1.3.8 | SMC emulation and battery status. [VirtualSMC](https://github.com/acidanthera/VirtualSMC) |
 | CpuTscSync | 1.1.2 | CPU time stamp counter synchronization. [CpuTscSync](https://github.com/acidanthera/CpuTscSync) |
@@ -126,7 +130,7 @@ The plist specifies the complete load order. Child plugins appear in order withi
 
 ### Build the patched kexts
 
-Run the commands below from this project root. Supply the paths to MacKernelSDK and the Lilu development bundle. You can also check out the already patched source and build it directly. [Patched WhateverXe source commit](https://github.com/ayuanStear/WhateverXe/commit/007bc7afa44b71cb762ec20cd245996dca5721f4)
+The commands below run from this project root. Supply the MacKernelSDK and Lilu development bundle paths. The repository patch is updated through December 1, 2026 and includes Tiger Lake `Wa_1409804808`; apply it to the pinned upstream commit instead of relying on an older source snapshot.
 
 ```sh
 git clone https://github.com/b00t0x/WhateverXe.git
@@ -141,7 +145,7 @@ git -C WhateverXe apply "$PWD/patches/whateverxe-0.8.6-lenovo-82nc.patch"
 )
 ```
 
-Copy `WhateverXe/build/82nc/WhateverXe.kext` to the staged EFI under the name in the template. The original loaded Mach-O UUID was `583CB3D1-7E3A-3F48-8AA5-1456C51AB63C`. Build paths and toolchain differences can change the UUID and hash.
+Copy `WhateverXe/build/82nc/WhateverXe.kext` to the staged EFI under the name in the template. The older original Mach-O UUID was `583CB3D1-7E3A-3F48-8AA5-1456C51AB63C`. The validated December 1, 2026 binary in this repository has SHA-256 `79985c106048bcf8dbcc2928f8aa40276ee1e332aba98b8c632a6110ede725c9`; rebuilds can change the UUID and hash.
 
 Build S0ixStandby in its own checkout with the Xcode command-line tools and MacKernelSDK. [Wi-Fi D0 source patch](patches/s0ixstandby-wifi-d0.patch)
 
@@ -152,12 +156,12 @@ git -C S0ixStandby apply --unidiff-zero "$PWD/patches/s0ixstandby-wifi-d0.patch"
 make -C S0ixStandby SDK=/path/to/MacKernelSDK
 ```
 
-Copy `S0ixStandby/build/Release/S0ixStandby.kext` to the staged EFI. From `EFI/OC`, run `shasum -a 256 -c /path/to/active-files.sha256` to compare against the files used on the tested machine.
+Copy `S0ixStandby/build/Release/S0ixStandby.kext` to the staged EFI. From `EFI/OC`, run `shasum -a 256 -c /path/to/active-files.sha256` to compare against the December 1 baseline files.
 
 ## Patches and settings
 
 ```text
-ps2kbdonly=1 -allow3d -disablegfxfirmware -igfxdvmt -tgldmic -nodisplaysleepDC6 -noDC9 dc6config=0 -s0ixwifipm -wex-tgl-s0-csb-resync -wex-tgl-panel-wake-pll -wex-inputwake -wex-tgl-render-wait-wa
+ps2kbdonly=1 -allow3d -disablegfxfirmware -igfxdvmt -tgldmic -nodisplaysleepDC6 -noDC9 dc6config=0 -s0ixwifipm -wex-tgl-s0-csb-resync -wex-tgl-panel-wake-pll -wex-inputwake -wex-tgl-render-wait-wa -nopsr
 ```
 
 | Area | Change |
@@ -166,6 +170,7 @@ ps2kbdonly=1 -allow3d -disablegfxfirmware -igfxdvmt -tgldmic -nodisplaysleepDC6 
 | Internal display PLL | `-wex-tgl-panel-wake-pll` reapplies panel PLL settings on the supported eDP wake path, including the observed display Doze/Wake transition |
 | GPU context across Deep Idle | `-wex-tgl-s0-csb-resync` snapshots the context status buffer (CSB) before interrupt shutdown. Wake validates whether the queue can be retained or needs guarded reinitialization |
 | GPU scanline waits | `-wex-tgl-render-wait-wa` requires the physical `8086:9A49` GPU and a matching Apple TGL driver ABI. It checks the render engine during queue initialization, retained-queue wake or GPU reset and uses a masked write and readback for bits `0x1080` in `RING_PSMI_CTL 0x2050` while ForceWake is held. [i915 Tiger Lake workarounds](https://github.com/torvalds/linux/blob/v6.12/drivers/gpu/drm/i915/gt/intel_workarounds.c) · [WhateverXe XPS fork](https://github.com/jkbuha/WhateverXe) |
+| PSR / VBL | `-nopsr` disables AppleIntelTGLGraphicsFramebuffer Panel Self Refresh. The old wake path logged `startFrame == endFrame` VBL timeouts that progressed to `WAIT_ON_SCANLINE`; one 14 minute 36 second post-wake run with PSR disabled produced no new VBL timeout and no GPU reset. See [PSR / VBL wake fix](docs/psr-vbl-wake-fix.md) |
 | Keyboard and touchpad | `-wex-inputwake` and `ps2kbdonly=1` cover PS/2 IRQ1 and Tiger Lake-LP GPI0 wake. Before Deep Idle, the tested build routes pin 16 to the IOAPIC, sets active-low input and restores PADCFG on wake. The I²C stack uses upstream VoodooI2C/HID and I²C1 `force-polling` as Data `01` |
 | Wi-Fi | With `-s0ixwifipm`, the local S0ixStandby 0.5.20 build returns CNVi from D3 to D0 and restores BARs and PCI command if configuration is lost. The recorded Deep Idle cycle reported D3 → D0 |
 | Audio and GPU device properties | On `PciRoot(0x0)/Pci(0x1F,0x3)`, `layout-id` is Data `15000000`. On `PciRoot(0x0)/Pci(0x2,0x0)`, `framebuffer-patch-enable` is `01000000` and `framebuffer-stolenmem` is `0000C003` |
@@ -181,10 +186,11 @@ Use `iasl` to build the DSL files. The manifest records the original AML hashes.
 | **Release seed/script-completed profile: not boot-tested** | The exact active EFI was unavailable. The release seed must first run the completion script and obtain the target `927797d` VoodooI2C build. Even if every hash passes, the completed combination does not inherit the November 29, 2026 original USB EFI boot-validation result |
 | **Original USB EFI: verified** | USB boot, expected WhateverXe UUID and boot arguments, 2880 × 1800 internal display at 90 Hz, and Metal 2 reported by macOS |
 | **Original USB EFI: verified** | The user confirmed the internal display and touchpad work. On AC power, the logs recorded one Deep Idle cycle of about 56 seconds with RenderWait enabled, and the user confirmed the display and touchpad worked after wake |
+| **Active EFI: one-pass verification, December 1, 2026** | Completed one internal-display off/on cycle with `-nopsr`. After wake, 14 minutes 36 seconds produced 0 new `Wait for VBL timed out`, 0 new GPU-progress/hardware errors and 0 new `Kernel_*.gpuRestart`. One scanline warning at display-off and one flip warning at wake did not cascade |
 | **Observed** | `WEXTGLRenderWaitReady`, `WEXTGLPanelWakePLLReady`, `TGLS0SleepHookRouted`, `TGLCSB12Routed` and `WEXInputWakeReady` all reported Yes. Both checks read back `0x1090`, so the test cycle did not exercise the corrective write. The Wi-Fi PCI state moved from D3 to D0 |
 | **Loaded, functional testing pending** | The internal audio and microphone devices enumerated. Speaker playback, headphone jack, audio recording and Bluetooth pairing and audio with real devices still need tests. Wi-Fi reconnection latency, throughput and repeated wake also need testing |
 | **Earlier verification showed gaps** | The AWDL interface was previously absent, leaving AirDrop and related Continuity features unresolved. Earlier SLP_S0 measurements were zero. Actual S0ix residency and sleep power targets remain unverified |
-| **Pending** | Long-term Metal and UI stability after wake, a separate display-only sleep/wake cycle on this build, repeated overnight sleep, battery-only sleep, automatic sleep, lid wake, touchpad as the sole wake source and a real corrective register write after GPU reset. The older build produced GPU resets minutes after the display turned on |
+| **Pending** | Long-term Metal/UI stability after wake, full-system sleep/wake, repeated overnight sleep, battery-only sleep, automatic sleep, lid wake, touchpad as the sole wake source and a real corrective register write after GPU reset. The older build produced GPU resets minutes after the display turned on; the December 1 display-only pass is recorded above |
 | **Pending** | HDMI and external-display reconnection and wake, Thunderbolt/USB4 hot plug, automatic brightness, DRM and prolonged video playback, AirPlay/Handoff/Universal Clipboard, FileVault, full SIP and macOS/Windows boot from the internal EFI with the USB drive removed |
 
 Focused source tests cover the retained CSB wake path, masked register writes, owner validation, invalid readback and existing ForceWake balance. Some Apple driver replay tests require specific original Mach-O inputs. [config.template.plist](config.template.plist) passes OpenCore 1.0.8 `ocvalidate`; this structural check does not mean that the repository reconstruction has completed a real boot test.
@@ -193,15 +199,17 @@ Focused source tests cover the retained CSB wake path, masked register writes, o
 
 ```sh
 sysctl -n kern.bootargs
+sysctl -n kern.bootargs | grep -- '-nopsr'
 kmutil showloaded --list-only | grep -E 'WhateverXe|VoodooI2C|S0ixStandby'
 system_profiler SPDisplaysDataType | grep -E 'Metal Support|Online|Resolution'
 ioreg -l -w0 | grep -E 'WEXTGLRenderWait(Ready|Live)|WEXTGLPanelWakePLLReady|TGLS0SleepHookRouted|TGLCSB12Routed|WEXInputWakeReady|Wi-Fi PCI power state'
 ioreg -l -w0 | grep -E 'TPD0|VoodooI2CHIDDevice|VoodooI2CPrecisionTouchpadHIDEventDriver'
 pmset -g log | grep -E 'Entering Sleep|Wake from|Display is turned' | tail -30
+log show --last 20m --style compact --predicate 'process == "kernel" AND (eventMessage CONTAINS "Wait for VBL timed out" OR eventMessage CONTAINS "scanline not advancing" OR eventMessage CONTAINS "Flip called without enabling VBL")'
 ls -lt /Library/Logs/DiagnosticReports | grep -E 'gpuRestart|panic' | head
 ```
 
 1. On cold boot, check the internal display, touchpad and Metal 2. Test display-only sleep/wake and actual Deep Idle separately. Use the desktop for at least 15 minutes after each wake. Record fresh GPU reset reports and any observed lag.
 2. Change one component at a time and keep a bootable USB EFI. Record the power source, wake source, boot device and GPU report timestamps.
-3. If the display stays black or input stops working, restore the previous `config.plist` and the kext it references. The prior rollback build is `WhateverXe-0.8.6-PadCfgWake-20261129-165306.kext`. On the original USB drive, `82NC-tools/render-wait-20261129/restore-config.bat` restores the matching plist from Windows.
+3. To roll back only the PSR experiment, remove `-nopsr` and restore the pre-change `config.plist` while keeping the current kext. Restore the previous full EFI/kext only if the display or input remains abnormal. The prior rollback build is `WhateverXe-0.8.6-PadCfgWake-20261129-165306.kext`; on the original USB drive, `82NC-tools/render-wait-20261129/restore-config.bat` restores the matching plist from Windows.
 4. If the touchpad fails on cold boot, first check `TPD0 → VoodooI2CHID → AppleMultitouchDevice`. An earlier experimental VoodooI2C WakeReset build failed to probe the controller on cold boot.
