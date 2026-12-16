@@ -14,6 +14,10 @@
 > [!IMPORTANT]
 > **仓库提供脱敏 EFI 种子。** 请先运行 `python3 scripts/complete-efi.py` 补齐上游文件，再按下文校验。补全后的公开组合尚未整体验证启动。下文的实测结果分别对应当时的 U 盘或内部 EFI。
 >
+> **2026-12-16 · Deep Idle 睡醒后 GPU Hang 修复**
+>
+> AC 接近满电时 EC 停在 3479 之前，macOS 每 4–5 分钟自动 DarkWake，反复恢复 TGL 核显后触发 RCS GPU Hang 与界面卡死。模板现加入 `-s0ixacnortc`、本机 `SSDT-BATFULL-82NC.aml` 及 BAT1 `_BST → XBST` 补丁。两轮 AC Deep Idle（207 秒、412 秒）均无自动 DarkWake，唤醒耗时 0.815/0.833 秒，无新增 GPU Restart。详见 [Deep Idle 睡醒修复与验收](docs/s0ix-sleep-wake-fix.md)。
+>
 > **2026-12-16 · WhateverXe 0.9.0 内屏启动修复**
 >
 > 这台 82NC 的 AUO 内屏在首次升级时黑屏。使用本仓库的定制 kext、`-wex-tgl-edp-legacy` 和 WhateverXe Graphics 0.4.6 后，实机重启一次即完成链路训练，恢复 2880 × 1800 @ 90 Hz 和 Metal 2。此参数需要配套的定制驱动。详见 [eDP 兼容修复与验收](docs/whateverxe-0.9.0-edp.md)。
@@ -38,7 +42,7 @@
 - [x] 内建音频与 TGLDmic 输入/输出设备枚举
 - [x] Intel AX201 Wi-Fi 连接；Wi-Fi 开关和睡眠唤醒后可自动重连
 - [x] Intel AX201 Bluetooth controller 检测
-- [x] 旧版完成过一轮睡眠唤醒和一轮内屏熄屏恢复，0.9.0 待复测
+- [x] 2026-12-16 修复后两轮 AC Deep Idle 睡眠唤醒通过（207 秒、412 秒），无自动 DarkWake、无新增 GPU Restart
 - [x] WhateverXe 的 RenderWait、Panel PLL、CSB、InputWake 与 `Wa_1409804808` 标志均已就绪
 - [ ] 扬声器、耳机、麦克风录音和蓝牙音频仍需真实设备测试
 - [ ] FaceTime、iMessage、App Store、Apple Music/TV 等 iServices 未验证
@@ -48,6 +52,7 @@
 | 问题 | 当前结果 | 证据 |
 | --- | --- | --- |
 | 0.9.0 启动后内屏黑屏 | [定制 eDP 参数](docs/whateverxe-0.9.0-edp.md) 恢复原生速率写入，保留 DP 通道对齐检查 | 本机首轮升级出现 5 次第一阶段训练失败，启用兼容模式后一次训练成功 |
+| Deep Idle 睡醒后 GPU Hang / 界面卡死 | 加入 `-s0ixacnortc` 阻断 AC RTC DarkWake；[SSDT-BATFULL-82NC.aml](EFI/OC/ACPI/SSDT-BATFULL-82NC.aml) 修正 3479/3479 满电状态，消除每 4–5 分钟恢复循环 | 两轮 AC Deep Idle（207/412 秒）无自动 DarkWake，唤醒 0.815/0.833 秒；无新增 `gpuRestart`、watchdog 或 panic |
 | AX201 开机/唤醒/Wi-Fi 开关后长时间扫描 | PR #44 将固件升级到 API 77，并修复快速加入和驱动可用时序 | Wi-Fi 开关后 10.2 秒恢复，关联阶段 0.502 秒 |
 | 手机热点不自动加入 | 系统曾将热点保存为 `PersonalHotspot=True` + `AutoJoinDisabled=True`；现已重新启用并持久化 | `disabled=0`；Wi-Fi 开关和 `airportd` 重载后可自动加入 |
 | 旧 Wi-Fi 配置被 iCloud 恢复 | 使用 `networksetup` 持久删除 18 个长期未用网络 | 保存网络由 32 个降至 14 个，等待同步后未回滚 |
@@ -61,8 +66,8 @@
 2. **完整 Wi-Fi 扫描仍慢。** 当前 AirportItlwm 全扫描约 9 秒，紧接着第二次扫描返回 `Resource busy`。`itlwm_scanout=360` 尚未合并，未包含在当前构建中。
 3. **Wi-Fi 唤醒仍会先失败几次。** 睡眠唤醒开始时可见 4 次 `-536870212` 快速失败，随后自动加入成功；用户侧约 5 秒恢复。
 4. **部分 CoreWLAN/网络查询失败。** 已连接时代码仍可能报告 `Failed to query current SSID/BSSID`，或让 `networksetup -getairportnetwork` 返回未关联。
-5. **S0ix 驻留仍未达标。** 最近记录中 `SLP_S0 residency` 为 0；CSE、CNVI 仍被列为 Deep Idle halt 时保持供电的潜在 blocker。
-6. **GPU 长期稳定性待验证。** 12 月 16 日升级前曾出现 GPU 重置和 WindowServer 异常。修复版启动后的约 3 分钟内没有新增此类报告，仍有 4 条 `scanline not advancing`。
+5. **S0ix 驻留仍未达标。** 最近记录中 `SLP_S0 residency` 为 0；CSE、CNVI 仍被列为 Deep Idle halt 时保持供电的潜在 blocker。AC 下的周期性 DarkWake 已由 BATFULL + `-s0ixacnortc` 阻断，但实际 S0ix 驻留仍未解决。
+6. **长期 GPU 稳定性仍需更多轮测试。** 2026-12-16 两轮 AC Deep Idle 睡眠唤醒均未产生新增 GPU Restart、WindowServer watchdog 或 panic；过夜、仅电池、合盖和长时间高负载仍未验证。升级前当天曾出现 19 份 GPU Restart 和 1 次内核 panic。
 7. **iServices 未验证。** AirportItlwm 作为 `en0` 时，iMessage、FaceTime、App Store 等可能受网络设备属性和 Apple 服务限制影响。
 8. **WPA2/WPA3 transition 仍可能不稳定。** 手机热点建议设为仅 WPA2；WPA3-only 未验证。
 9. **OpenCore 核心为 DEBUG。** 当前 `BOOTx64.efi` / `OpenCore.efi` 是 OpenCore 1.0.8 DEBUG，而 OpenCanopy 是 RELEASE；这不是纯 RELEASE 发行包。
@@ -70,7 +75,7 @@
 
 ## 未完成验证
 
-- 0.9.0 下重复冷启动、熄屏恢复和整机睡眠唤醒
+- 0.9.0 下更多轮冷启动、熄屏恢复，过夜/仅电池/合盖睡眠唤醒
 - Auto-Join 最终配置写入后的真实冷启动耗时
 - 多轮睡眠、过夜睡眠、仅电池睡眠、自动睡眠、合盖唤醒
 - 触控板作为唯一唤醒源
@@ -89,15 +94,15 @@
 | 系统 | macOS Sequoia 15.8.3（24H241） |
 | SMBIOS | `MacBookPro16,2` |
 | Kext | 29 条 Kernel Add 引用 24 个顶层包。启用 25 条，其中顶层包 20 个、子插件 5 个 |
-| ACPI | 8 个启用 SSDT |
+| ACPI | 9 个启用 SSDT |
 | OpenCore 驱动 | `OpenRuntime.efi`、`OpenHfsPlus.efi`、`OpenCanopy.efi` |
 | 禁用 fallback | WhateverGreen、NVMeFix、USBToolBox、UTBDefault |
 | 显卡 | [WhateverXe 0.9.0 82NC](docs/whateverxe-0.9.0-edp.md) + WhateverXe Graphics 0.4.6，启用 `-wex-tgl-edp-legacy` |
-| 本地补丁 | WhateverXe、S0ixStandby Wi-Fi D0、TGLDmic HAL/Siri |
+| 本地补丁 | WhateverXe、S0ixStandby Wi-Fi D0、TGLDmic HAL/Siri、SSDT-BATFULL / ACPI `_BST → XBST` |
 | AirportItlwm | 2.4.0 PR #44 `59cec91`，`fw: 77.563a6e92.0` |
-| 活动文件哈希 | 36 项，`active-files.sha256` 与当前启动分区一致 |
+| 活动文件哈希 | 37 项，`active-files.sha256` 与当前启动分区一致 |
 | 本机备份 | 内部 EFI 另存旧驱动供回滚，公开种子只提供当前选用的 WhateverXe |
-| 详细清单 | [EFI 清单与配置](docs/efi-inventory.md) · [Wi-Fi 修复](docs/wifi-ax201-sequoia.md) · [PSR/VBL 修复](docs/psr-vbl-wake-fix.md) |
+| 详细清单 | [EFI 清单与配置](docs/efi-inventory.md) · [Deep Idle 睡醒修复](docs/s0ix-sleep-wake-fix.md) · [Wi-Fi 修复](docs/wifi-ax201-sequoia.md) · [PSR/VBL 修复](docs/psr-vbl-wake-fix.md) |
 
 
 ## 硬件配置
@@ -150,10 +155,10 @@ AirportItlwm 使用 PR #44 的 GitHub Actions 构建产物。外层 Actions ZIP 
 | --- | --- |
 | [`EFI/BOOT/BOOTx64.efi`](EFI/BOOT/BOOTx64.efi)、[`EFI/OC/OpenCore.efi`](EFI/OC/OpenCore.efi)、[`OpenRuntime.efi`](EFI/OC/Drivers/OpenRuntime.efi) | 来自本机先前保存的 EFI staging。文件中的构建标识为 OpenCore 1.0.8 **DEBUG** 核心，而不是 RELEASE 核心 |
 | [`OpenCanopy.efi`](EFI/OC/Drivers/OpenCanopy.efi) 与 Resources | OpenCanopy 来自 OpenCore 1.0.8 **RELEASE**；Resources 由补全脚本从上方固定的 OcBinaryData 提交下载 |
-| [Kexts](EFI/OC/Kexts/) 与 [ACPI](EFI/OC/ACPI/) | 种子含 WhateverXe 0.9.0 82NC 内屏兼容版和 S0ixStandby D0 等组件。补全后用 [active-files.sha256](active-files.sha256) 核对 36 项 |
+| [Kexts](EFI/OC/Kexts/) 与 [ACPI](EFI/OC/ACPI/) | 种子含 WhateverXe 0.9.0 82NC 内屏兼容版、S0ixStandby D0 与 BATFULL SSDT 等组件。补全后用 [active-files.sha256](active-files.sha256) 核对 37 项 |
 | [`EFI/OC/config.plist`](EFI/OC/config.plist) | 从 [config.template.plist](config.template.plist) 生成的公开脱敏配置。它不是包含原机身份值的私有配置 |
 | TGLDmic 系统侧包 | [`downloads/TGLDmic-0.5.0-Siri-Fix.pkg`](downloads/TGLDmic-0.5.0-Siri-Fix.pkg) 是未签名、仅安装 HAL 的包；源码变更见 [`patches/tgldmic-halsiri.patch`](patches/tgldmic-halsiri.patch) |
-| 源码与校验材料 | [ACPI DSL](acpi/)、[EFI 清单](docs/efi-inventory.md)、[WhateverXe 补丁](patches/whateverxe-0.9.0-lenovo-82nc.patch)、[S0ixStandby 补丁](patches/s0ixstandby-wifi-d0.patch)、[AX201 / AirportItlwm 修复记录](docs/wifi-ax201-sequoia.md)、[SHA256SUMS.txt](SHA256SUMS.txt) 与相关许可证 |
+| 源码与校验材料 | [ACPI DSL](acpi/)、[EFI 清单](docs/efi-inventory.md)、[WhateverXe 补丁](patches/whateverxe-0.9.0-lenovo-82nc.patch)、[S0ixStandby 补丁](patches/s0ixstandby-wifi-d0.patch)、[Deep Idle 睡醒修复](docs/s0ix-sleep-wake-fix.md)、[AX201 / AirportItlwm 修复记录](docs/wifi-ax201-sequoia.md)、[SHA256SUMS.txt](SHA256SUMS.txt) 与相关许可证 |
 
 DEBUG 核心和 RELEASE OpenCanopy 的组合用于保留已找到文件的来源，不应被理解为一套上游官方的纯 RELEASE 包。若要改成全套 OpenCore RELEASE，请同时替换 `BOOTx64.efi`、`OpenCore.efi`、OpenCore 驱动与 Resources，重新运行 `ocvalidate`，并重新完成 USB 启动测试。
 
@@ -186,7 +191,7 @@ pkgutil --pkg-info com.labrouss.TGLDmic.driver.pkg
 
 ## 发布种子与组装后校验
 
-`SHA256SUMS.txt` 用于核对组装前的种子文件。运行补全脚本后，再用 `active-files.sha256` 核对 2026-12-16 基线的 36 项文件。
+`SHA256SUMS.txt` 用于核对组装前的种子文件。运行补全脚本后，再用 `active-files.sha256` 核对 2026-12-16 基线的 37 项文件。
 
 ```sh
 shasum -a 256 -c SHA256SUMS.txt
@@ -206,7 +211,7 @@ plutil -lint EFI/OC/config.plist
 1. 使用对应 BIOS 的 Lenovo 82NC。下载 `main` 分支 ZIP 或检出该分支，先验证 `SHA256SUMS.txt`，再运行 `python3 scripts/complete-efi.py`；不要把未补全的 [EFI](EFI/) 复制到启动盘。若选择从 [OpenCorePkg](https://github.com/acidanthera/OpenCorePkg) 手动改为纯 RELEASE，应成套使用同一版本的 `BOOTx64.efi`、`OpenCore.efi`、`OpenRuntime.efi`、`OpenCanopy.efi` 和匹配 Resources，不要只替换其中一个核心文件。
 2. 按上文生成唯一 SMBIOS。模板保留了有效的 ACPI 原始匹配字节、驱动顺序、内核版本范围、设备属性、Quirks 与活跃引导参数，但已移除机器身份值。
 3. 保持 plist 中的 `BundlePath` 和加载顺序。带 `Contents/PlugIns` 的条目来自父 bundle；AML 放在 `EFI/OC/ACPI`。可用 [ACPI 源码](acpi/) 和 [启用文件哈希](active-files.sha256)复核。
-4. 确认补全结果包含目标 `927797d` VoodooI2C 构建，完成上文列出的系统侧前置条件，并运行组装后 36 项哈希、`plutil` 和 `ocvalidate` 校验。
+4. 确认补全结果包含目标 `927797d` VoodooI2C 构建，完成上文列出的系统侧前置条件，并运行组装后 37 项哈希、`plutil` 和 `ocvalidate` 校验。
 5. 只从备用 U 盘首次启动，依次验证冷启动、内屏、触控板、Metal、音频和睡眠唤醒。Windows 双启动优先通过固件已有的 Windows Boot Manager 项验证。确认稳定前不要覆盖唯一可启动的内部 EFI；部署后还需单独测试拔掉 U 盘的双系统启动。
 
 模板记录的 `SecureBootModel=Disabled` 和自定义 `csr-active-config` 属于本实验配置。目前系统的 kext 签名与文件系统保护处于放宽状态。模板适用于这套 WhateverXe-Graphics 安装方式。
@@ -268,7 +273,7 @@ make -C S0ixStandby SDK=/path/to/MacKernelSDK
 ## 补丁与配置
 
 ```text
-ps2kbdonly=1 -allow3d -disablegfxfirmware -igfxdvmt -tgldmic -nodisplaysleepDC6 -noDC9 dc6config=0 -s0ixwifipm -wex-tgl-panel-wake-pll -wex-inputwake -wex-tgl-render-wait-wa -nopsr -wex-tgl-edp-legacy
+ps2kbdonly=1 -allow3d -disablegfxfirmware -igfxdvmt -tgldmic -nodisplaysleepDC6 -noDC9 dc6config=0 -s0ixwifipm -s0ixacnortc -wex-tgl-panel-wake-pll -wex-inputwake -wex-tgl-render-wait-wa -nopsr -wex-tgl-edp-legacy
 ```
 
 | 区域 | 改动 |
@@ -283,7 +288,7 @@ ps2kbdonly=1 -allow3d -disablegfxfirmware -igfxdvmt -tgldmic -nodisplaysleepDC6 
 | Wi-Fi | 本机 S0ixStandby 0.5.20 在 `-s0ixwifipm` 下使 CNVi 能从 D3 回到 D0。配置丢失时恢复 BAR 与 PCI command。最近一次 Deep Idle 报告记录了 D3 → D0 |
 | 声卡 / 核显设备属性 | `PciRoot(0x0)/Pci(0x1F,0x3)` 的 `layout-id` 为 Data `15000000`。`PciRoot(0x0)/Pci(0x2,0x0)` 的 `framebuffer-patch-enable` 为 `01000000`，`framebuffer-stolenmem` 为 `0000C003` |
 
-八个 SSDT 依次处理 XCPM、EC/USBX、RHUB、RTC、背光 PNLF、TPD0 资源表、PEPD 和 Deep Idle。模板还包含 14 条 BIOS 相关的 ACPI 匹配，处理缺失 ACPI scope、I²C/SPI 初始化、TPD0 的 `_CRS → XCRS` 和 PEPD 的 `_STA → XSTA`。这些匹配与对应 SSDT 需要一起应用。
+九个 SSDT 依次处理 XCPM、EC/USBX、RHUB、RTC、背光 PNLF、TPD0 资源表、PEPD、Deep Idle 和 BAT1 满电状态包装。模板还包含 15 条 BIOS 相关的 ACPI 匹配，处理缺失 ACPI scope、I²C/SPI 初始化、TPD0 的 `_CRS → XCRS`、PEPD 的 `_STA → XSTA` 和 BAT1 的 `_BST → XBST`。这些匹配与对应 SSDT 需要一起应用。
 
 使用 `iasl` 编译对应 DSL。ACPI 哈希表记录原机 AML。若哈希不同，检查工具版本和文件来源。`SSDT-PLUG-DRTNIA.aml` 优先使用匹配哈希的 [Dortania 预编译件](https://github.com/dortania/Getting-Started-With-ACPI/blob/master/extra-files/compiled/SSDT-PLUG-DRTNIA.aml)。
 
@@ -293,6 +298,7 @@ ps2kbdonly=1 -allow3d -disablegfxfirmware -igfxdvmt -tgldmic -nodisplaysleepDC6 
 | --- | --- |
 | **公开种子 · 待启动验证** | 必须先补全上游文件，包括目标 `927797d` VoodooI2C 构建。以下实机记录不能代替补全目录的启动测试 |
 | **2026-12-16 · 内部 EFI 重启** | 加载 0.9.0 兼容版，`WEXTGLLegacyRateRequested=Yes`、`WEXTGLTrainingRateReady=No`、`WEXDPChannelEqualizationReady=Yes`。DPCD `0x100` 写入并读回 `14 84`，内屏 2880 × 1800 @ 90 Hz，Metal 2 |
+| **2026-12-16 · Deep Idle 睡醒修复** | 两次 AC 插电 Deep Idle（207 秒、412 秒）均无自动 DarkWake；唤醒 0.815/0.833 秒；S0ixStandby 电池状态 `ok`、`FullyCharged=Yes`，无新增 GPU Restart、watchdog 或 panic。详见 [Deep Idle 睡醒修复](docs/s0ix-sleep-wake-fix.md) |
 | **2026-12-16 · 驱动状态** | RenderWait、Panel WakePLL、InputWake、CSB12 和 `TGLPushConstantHoldWorkaroundReady`（`Wa_1409804808`）均已就绪。此次只验证了加载与内屏启动，睡眠恢复和重置后的行为待测 |
 | **2026-11-29 · 原 U 盘 EFI** | 从原 U 盘启动。WhateverXe 构建 UUID 与引导参数匹配。内屏 2880 × 1800 @ 90 Hz，系统报告 Metal 2 |
 | **2026-11-29 · 原 U 盘 EFI** | 用户确认触控板和内屏可用。电源日志记录了启用 RenderWait 后一次约 56 秒的插电 Deep Idle。用户确认此次恢复后触控板与内屏正常 |
@@ -308,6 +314,12 @@ ps2kbdonly=1 -allow3d -disablegfxfirmware -igfxdvmt -tgldmic -nodisplaysleepDC6 
 
 
 ## 更新记录
+
+### 2026-12-16 — Deep Idle 睡醒后 GPU Hang 修复
+
+- AC 满电附近电池未报满导致每 4–5 分钟自动 DarkWake；修复前一次睡眠周期产生 33 次 DarkWake，反复恢复 TGL 核显后触发 RCS GPU Hang。
+- 模板加入 `-s0ixacnortc`、`SSDT-BATFULL-82NC.aml` 和 BAT1 `_BST → XBST` ACPI Patch。
+- 两轮 AC Deep Idle（207/412 秒）无自动 DarkWake，唤醒 0.815/0.833 秒，无新增 GPU Restart、watchdog 或 panic。详见 [Deep Idle 睡醒修复与验收](docs/s0ix-sleep-wake-fix.md)。
 
 ### 2026-12-16 — WhateverXe 0.9.0 与 AUO 内屏启动
 
@@ -336,6 +348,10 @@ ps2kbdonly=1 -allow3d -disablegfxfirmware -igfxdvmt -tgldmic -nodisplaysleepDC6 
 - 记录第一版可启动 USB EFI、内屏、触控板、Metal 2、Deep Idle 与 Wi-Fi D0 实验。
 
 ## 常见问题
+
+### 为什么睡眠唤醒后会卡顿或 GPU Hang？
+
+先运行 `python3 scripts/check-sleep-fix.py`。本机的触发链是 AC 满电附近 EC 停止充电，但 macOS 未报 `FullyCharged`，导致每 4–5 分钟 DarkWake，反复恢复 TGL 核显后 RCS Ring 卡死。当前模板通过 `-s0ixacnortc` 和 BATFULL SSDT 修掉这一路径，详见 [Deep Idle 睡醒修复](docs/s0ix-sleep-wake-fix.md)。
 
 ### Wi-Fi 扫描到了但不会自动连接？
 

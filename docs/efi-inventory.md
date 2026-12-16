@@ -11,7 +11,7 @@
 
 ### 实机与公开模板
 
-2026 年 12 月 16 日，联想 82NC 在原机 EFI 上加载了 `WhateverXe-0.9.0-82NC-LegacyEDP-1216.kext`。AUO 内屏一次训练成功，以 2880 × 1800、90 Hz 启动。此次验证覆盖启动与显示，熄屏恢复、整机睡眠唤醒和长期稳定性仍须复测。详见 [0.9.0 内屏兼容说明](whateverxe-0.9.0-edp.md)。
+2026 年 12 月 16 日，联想 82NC 在原机 EFI 上加载了 `WhateverXe-0.9.0-82NC-LegacyEDP-1216.kext`。AUO 内屏一次训练成功，以 2880 × 1800、90 Hz 启动。同日修复 AC 满电附近周期性 DarkWake 后，两轮 Deep Idle 睡眠唤醒（207 秒、412 秒）均无自动 DarkWake、无新增 GPU Restart；详见 [0.9.0 内屏兼容说明](whateverxe-0.9.0-edp.md) 与 [Deep Idle 睡醒修复](s0ix-sleep-wake-fix.md)。独立熄屏恢复、过夜和长期稳定性仍需复测。
 
 下面列出实机配置引用的文件。公开 [EFI 种子](../EFI/) 只含部分文件，另有 1 个 SSDT、9 个顶层 kext 和 OpenCanopy 资源需要用 [补全脚本](../scripts/complete-efi.py) 获取。使用前填写自己的 SMBIOS 信息，在备用 U 盘测试。原机的私有备份和历史驱动未随种子分发。
 
@@ -22,7 +22,7 @@ EFI/
 ├── BOOT/
 │   └── BOOTx64.efi
 └── OC/
-    ├── ACPI/                 8 个启用的 SSDT
+    ├── ACPI/                 9 个启用的 SSDT
     ├── Backups/              旧驱动、旧 config、未使用实验文件
     ├── Drivers/              3 个 OpenCore 驱动
     ├── Kexts/                24 个被 config 引用的 kext bundle
@@ -45,6 +45,7 @@ EFI/
 | `SSDT-TPD0-82NC.aml` | 启用 | ELAN I²C HID 触控板，轮询模式释放 I²C1 PCI 中断 |
 | `SSDT-PEPD-82NC.aml` | 启用 | Darwin 下暴露原生低功耗 ACPI 设备 |
 | `SSDT-DEEPIDLE.aml` | 启用 | S0ixStandby Deep Idle 支持 |
+| `SSDT-BATFULL-82NC.aml` | 启用 | BAT1 满电状态包装；配合 `-s0ixacnortc` 阻断 AC 周期性 DarkWake |
 
 移入备份的 ACPI：
 
@@ -109,6 +110,7 @@ EFI/
 | [`whateverxe-0.9.0-lenovo-82nc.patch`](../patches/whateverxe-0.9.0-lenovo-82nc.patch) | eDP 速率兼容开关、RenderWait、Panel WakePLL、CSB12 增强、InputWake 和 Tiger Lake `Wa_1409804808` |
 | `patches/s0ixstandby-wifi-d0.patch` | Deep Idle 后把 CNVi PCI function 恢复至 D0 |
 | `patches/tgldmic-halsiri.patch` | TGLDmic HAL / Siri 输入修复 |
+| [`SSDT-BATFULL-82NC.dsl`](../acpi/SSDT-BATFULL-82NC.dsl) | 配合 ACPI `_BST → XBST` Patch，修正 82NC 电池满电状态 |
 
 AirportItlwm PR #44 来自 GitHub Actions。`UPSTREAM.tsv` 与 `active-files.sha256` 记录其来源和哈希。
 
@@ -127,7 +129,7 @@ PickerTimeout: 10s
 
 ```text
 ps2kbdonly=1 -allow3d -disablegfxfirmware -igfxdvmt -tgldmic
--nodisplaysleepDC6 -noDC9 dc6config=0 -s0ixwifipm
+-nodisplaysleepDC6 -noDC9 dc6config=0 -s0ixwifipm -s0ixacnortc
 -wex-tgl-panel-wake-pll -wex-inputwake -wex-tgl-render-wait-wa
 -nopsr -wex-tgl-edp-legacy
 ```
@@ -144,7 +146,7 @@ ps2kbdonly=1 -allow3d -disablegfxfirmware -igfxdvmt -tgldmic
 ### 哈希与完整性
 
 - 补全前，在仓库根目录用 `shasum -a 256 -c SHA256SUMS.txt` 校验清单内的分发文件。
-- 补全后，在 `EFI/OC` 中用 `shasum -a 256 -c ../../active-files.sha256` 核对 36 项，包括 8 个 AML、24 个 kext 可执行文件、OpenCore 核心与 3 个驱动。这些哈希与 12 月 16 日的实机文件一致。个人配置、Resources 和 `BOOTx64.efi` 不在这 36 项中。
+- 补全后，在 `EFI/OC` 中用 `shasum -a 256 -c ../../active-files.sha256` 核对 37 项，包括 9 个 AML、24 个 kext 可执行文件、OpenCore 核心与 3 个驱动。这些哈希与 12 月 16 日的实机文件一致。个人配置、Resources 和 `BOOTx64.efi` 不在这 37 项中。
 - `AirportItlwm` 外层 Actions ZIP：`62f0c2889466d6c9176e559adb7eaafff1437144b769e23cc98aa78eb7adb30a`
 - `AirportItlwm` Mach-O：`bc35eda5579e83b087285a2e5a1c2b77839f9ce92e3c98f940d4aff259d3d80c`
 
@@ -167,7 +169,7 @@ ps2kbdonly=1 -allow3d -disablegfxfirmware -igfxdvmt -tgldmic
 
 ### Tested machine and public seed
 
-On 2026-12-16 the reference Lenovo 82NC booted with `WhateverXe-0.9.0-82NC-LegacyEDP-1216.kext`. The internal AUO panel trained on the first attempt and came online at 2880 × 1800 and 90 Hz. Display wake, system sleep and long-term stability still need testing on this build. See the [0.9.0 eDP compatibility notes](whateverxe-0.9.0-edp.md).
+On 2026-12-16 the reference Lenovo 82NC booted with `WhateverXe-0.9.0-82NC-LegacyEDP-1216.kext`. The internal AUO panel trained on the first attempt and came online at 2880 × 1800 and 90 Hz. After the same-day fix for periodic AC-DarkWakes near full charge, two Deep Idle sleep/wake cycles (207 s and 412 s) produced zero automatic DarkWakes and no new GPU Restarts. See the [0.9.0 eDP compatibility notes](whateverxe-0.9.0-edp.md) and [Deep Idle sleep/wake fix](s0ix-sleep-wake-fix.md#english). Display-only wake, overnight and long-term stability still need testing.
 
 The layout below describes the reference machine. Run the [completion script](../scripts/complete-efi.py) to add one SSDT, nine top-level kexts and OpenCanopy resources to the [public EFI seed](../EFI/). Supply your own SMBIOS values and test the result on a spare USB drive. The seed excludes private backups and older driver copies.
 
@@ -178,7 +180,7 @@ EFI/
 ├── BOOT/
 │   └── BOOTx64.efi
 └── OC/
-    ├── ACPI/                 8 enabled SSDTs
+    ├── ACPI/                 9 enabled SSDTs
     ├── Backups/              old drivers, configs and unused experiments
     ├── Drivers/              3 OpenCore drivers
     ├── Kexts/                24 config-referenced kext bundles
@@ -201,6 +203,7 @@ The local `Kexts` directory also contains four unreferenced WhateverXe directori
 | `SSDT-TPD0-82NC.aml` | Enabled | ELAN I²C HID touchpad polling path |
 | `SSDT-PEPD-82NC.aml` | Enabled | Native low-power ACPI device on Darwin |
 | `SSDT-DEEPIDLE.aml` | Enabled | S0ixStandby Deep Idle support |
+| `SSDT-BATFULL-82NC.aml` | Enabled | BAT1 battery-full wrapper; with `-s0ixacnortc`, blocks periodic AC DarkWakes |
 
 Backed-up ACPI files: `SSDT-PNLF.aml`, `SSDT-TPD0-82NC-GPIO.aml`.
 
@@ -260,6 +263,7 @@ The distribution seed does not guarantee that these disabled binaries are presen
 | [`whateverxe-0.9.0-lenovo-82nc.patch`](../patches/whateverxe-0.9.0-lenovo-82nc.patch) | Native eDP rate option, RenderWait, panel WakePLL, CSB12 extensions, InputWake and `Wa_1409804808` |
 | `patches/s0ixstandby-wifi-d0.patch` | Return CNVi to D0 after Deep Idle |
 | `patches/tgldmic-halsiri.patch` | TGLDmic HAL / Siri input fix |
+| [`SSDT-BATFULL-82NC.dsl`](../acpi/SSDT-BATFULL-82NC.dsl) | BAT1 battery-full wrapper paired with the `_BST → XBST` ACPI patch |
 
 AirportItlwm PR #44 comes from GitHub Actions. `UPSTREAM.tsv` and `active-files.sha256` pin the source and hash.
 
@@ -278,7 +282,7 @@ The December 16 configuration enables native rate programming through `-wex-tgl-
 
 ```text
 ps2kbdonly=1 -allow3d -disablegfxfirmware -igfxdvmt -tgldmic
--nodisplaysleepDC6 -noDC9 dc6config=0 -s0ixwifipm
+-nodisplaysleepDC6 -noDC9 dc6config=0 -s0ixwifipm -s0ixacnortc
 -wex-tgl-panel-wake-pll -wex-inputwake -wex-tgl-render-wait-wa
 -nopsr -wex-tgl-edp-legacy
 ```
@@ -295,7 +299,7 @@ The public template leaves `MLB`, `SystemSerialNumber` and `SystemUUID` empty an
 ### Integrity
 
 - Before assembly, run `shasum -a 256 -c SHA256SUMS.txt` in the repository root to check the listed distribution files.
-- After assembly, run `shasum -a 256 -c ../../active-files.sha256` in `EFI/OC`. The manifest covers 8 AML files, 24 kext executables, `OpenCore.efi` and 3 drivers. All 36 matched the reference machine on 2026-12-16. This check excludes your personal config, Resources and `BOOTx64.efi`.
+- After assembly, run `shasum -a 256 -c ../../active-files.sha256` in `EFI/OC`. The manifest covers 9 AML files, 24 kext executables, `OpenCore.efi` and 3 drivers. All 37 matched the reference machine on 2026-12-16. This check excludes your personal config, Resources and `BOOTx64.efi`.
 - AirportItlwm outer Actions ZIP: `62f0c2889466d6c9176e559adb7eaafff1437144b769e23cc98aa78eb7adb30a`
 - AirportItlwm Mach-O: `bc35eda5579e83b087285a2e5a1c2b77839f9ce92e3c98f940d4aff259d3d80c`
 

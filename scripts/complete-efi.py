@@ -136,7 +136,7 @@ def complete(cache):
             if not destination.exists():
                 destination.parent.mkdir(parents=True, exist_ok=True)
                 (target / relative).rename(destination)
-    print("EFI assembled. The 36 recorded active-file SHA-256 values match.")
+    print("EFI assembled. The 37 recorded active-file SHA-256 values match.")
 
 
 def main():

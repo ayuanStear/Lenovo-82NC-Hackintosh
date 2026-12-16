@@ -14,6 +14,10 @@ Machine-state record updated December 16, 2026. The target is macOS Sequoia 15.8
 > [!IMPORTANT]
 > **This repository provides a sanitized EFI seed.** Run `python3 scripts/complete-efi.py` to fetch the missing files, then verify the result as described below. The completed public EFI still needs a boot test. Hardware results below apply to the specific USB or internal EFI tested on each date.
 >
+> **December 16, 2026 · Deep Idle sleep/wake GPU hang fix**
+>
+> Near full charge on AC, the EC stopped charging before the last full capacity while macOS reported neither charging nor full. That caused DarkWakes every 4–5 minutes; repeated Tiger Lake GPU/framebuffer resumes then left the RCS Ring wedged. The template now adds `-s0ixacnortc`, the local `SSDT-BATFULL-82NC.aml` and a BAT1 `_BST → XBST` patch. Two AC Deep Idle cycles (207 s and 412 s) produced zero automatic DarkWakes, 0.815/0.833 s wake times and no new GPU Restarts. See [Deep Idle sleep/wake fix and validation](docs/s0ix-sleep-wake-fix.md#english).
+>
 > **December 16, 2026 · WhateverXe 0.9.0 internal display fix**
 >
 > The AUO panel on this 82NC went black on the first upgrade. After rollback and testing, the custom kext with `-wex-tgl-edp-legacy` and WhateverXe Graphics 0.4.6 trained the link on the first attempt. macOS reported 2880 × 1800 at 90 Hz and Metal 2. The new argument requires the custom driver. See [eDP compatibility and verification](docs/whateverxe-0.9.0-edp.md#english).
@@ -38,7 +42,7 @@ The December 16 check covered panel startup, display mode and driver loading. Ot
 - [x] Built-in audio and TGLDmic input/output devices enumerated
 - [x] Intel AX201 Wi-Fi connects and auto-rejoins after power changes and sleep/wake
 - [x] Intel AX201 Bluetooth controller detected
-- [x] Earlier builds passed one system sleep/wake cycle and one display off/on cycle. Both still need retesting on 0.9.0.
+- [x] Two post-fix AC Deep Idle sleep/wake cycles passed on December 16, 2026 (207 s and 412 s) with zero automatic DarkWakes and no new GPU Restart reports
 - [x] WhateverXe RenderWait, Panel PLL, CSB, InputWake and `Wa_1409804808` flags ready
 - [ ] Speaker, headphone, microphone recording and Bluetooth audio require real-device tests
 - [ ] FaceTime, iMessage, App Store, Apple Music/TV and other iServices are not validated
@@ -48,6 +52,7 @@ The December 16 check covered panel startup, display mode and driver loading. Ot
 | Issue | Current result | Evidence |
 | --- | --- | --- |
 | Black internal screen on 0.9.0 boot | The [custom eDP option](docs/whateverxe-0.9.0-edp.md#english) restores native rate programming and retains DP lane alignment checks | The first upgrade logged five phase 1 failures. With the option enabled, the link trained on the first attempt |
+| GPU hang/UI freeze after Deep Idle wake | `-s0ixacnortc` blocks AC RTC DarkWakes; [SSDT-BATFULL-82NC.aml](EFI/OC/ACPI/SSDT-BATFULL-82NC.aml) corrects the 3479/3479 full-charge state and removes the 4–5 minute resume loop | Two AC Deep Idle cycles (207/412 s) had zero automatic DarkWakes, 0.815/0.833 s wake times and no new `gpuRestart`, watchdog or panic reports |
 | AX201 long scans after boot, wake or Wi-Fi power changes | PR #44 upgrades firmware to API 77 and fixes fast-join and driver-availability timing | Wi-Fi off/on recovered in 10.2 seconds with a 0.502-second association phase |
 | Phone hotspot did not auto-join | macOS stored it as `PersonalHotspot=True` + `AutoJoinDisabled=True`; Auto-Join was re-enabled and persisted | `disabled=0`; auto-join survives Wi-Fi power changes and `airportd` reload |
 | iCloud restored stale Wi-Fi profiles | 18 long-unused networks were removed with `networksetup` | Saved networks reduced from 32 to 14 and did not return after sync |
@@ -61,8 +66,8 @@ The December 16 check covered panel startup, display mode and driver loading. Ot
 2. **Full Wi-Fi scans remain slow.** A full scan takes about nine seconds and an immediate second scan returns `Resource busy`. `itlwm_scanout=360` is not merged or included.
 3. **Early wake scans still fail.** Four fast `-536870212` failures appear before auto-join succeeds; the user-visible network returns in about five seconds.
 4. **Some CoreWLAN queries fail.** While connected, the driver may still report `Failed to query current SSID/BSSID`, or `networksetup -getairportnetwork` may say it is not associated.
-5. **S0ix residency is not fixed.** The latest record shows `SLP_S0 residency` as zero; CSE and CNVI remain potential Deep Idle blockers.
-6. **Long-term GPU stability remains unverified.** GPU resets and WindowServer failures occurred before the December 16 upgrade. The first three minutes after booting the fix produced no new reports of either issue. The log still contained four `scanline not advancing` entries.
+5. **S0ix residency is not fixed.** The latest record shows `SLP_S0 residency` as zero; CSE and CNVI remain potential Deep Idle blockers. The AC periodic-DarkWake loop is blocked by BATFULL + `-s0ixacnortc`, but real S0ix residency remains unresolved.
+6. **Long-term GPU stability needs more testing.** The two AC Deep Idle cycles on December 16, 2026 produced no new GPU Restart, WindowServer watchdog or panic reports; overnight, battery-only, clamshell and sustained heavy-load runs remain unverified. Earlier that day the machine logged 19 GPU Restart reports and one kernel panic.
 7. **iServices are unvalidated.** With AirportItlwm as `en0`, iMessage, FaceTime, App Store and related Apple services may be affected by network-device properties and upstream limitations.
 8. **WPA2/WPA3 transition mode remains risky.** Prefer WPA2-only for phone hotspots; WPA3-only is untested.
 9. **The OpenCore core is DEBUG.** `BOOTx64.efi` / `OpenCore.efi` are OpenCore 1.0.8 DEBUG while OpenCanopy is RELEASE; this is not an all-RELEASE OpenCore distribution.
@@ -70,7 +75,7 @@ The December 16 check covered panel startup, display mode and driver loading. Ot
 
 ## Validation still pending
 
-- Repeated cold boots, display off/on and full system sleep/wake with 0.9.0
+- More cold boots, display off/on and overnight/battery-only/clamshell sleep/wake with 0.9.0
 - Actual cold-boot time after the final Auto-Join setting
 - Repeated, overnight, battery-only and lid-close sleep/wake
 - Touchpad as the sole wake source
@@ -89,15 +94,15 @@ The December 16 check covered panel startup, display mode and driver loading. Ot
 | System | macOS Sequoia 15.8.3 (24H241) |
 | SMBIOS | `MacBookPro16,2` |
 | Kexts | 29 Kernel Add entries reference 24 top-level bundles. The 25 enabled entries include 20 top-level bundles and 5 plugins |
-| ACPI | 8 enabled SSDTs |
+| ACPI | 9 enabled SSDTs |
 | OpenCore drivers | `OpenRuntime.efi`, `OpenHfsPlus.efi`, `OpenCanopy.efi` |
 | Disabled fallback | WhateverGreen, NVMeFix, USBToolBox, UTBDefault |
 | Graphics | [WhateverXe 0.9.0 for 82NC](docs/whateverxe-0.9.0-edp.md#english) + WhateverXe Graphics 0.4.6 with `-wex-tgl-edp-legacy` |
-| Local patches | WhateverXe, S0ixStandby Wi-Fi D0, TGLDmic HAL/Siri |
+| Local patches | WhateverXe, S0ixStandby Wi-Fi D0, TGLDmic HAL/Siri, SSDT-BATFULL / ACPI `_BST → XBST` |
 | AirportItlwm | 2.4.0 PR #44 `59cec91`, `fw: 77.563a6e92.0` |
-| Active-file hashes | 36 entries; `active-files.sha256` matches the live boot partition |
+| Active-file hashes | 37 entries; `active-files.sha256` matches the live boot partition |
 | Local backups | The internal EFI retains older drivers for rollback. The public seed includes only the selected WhateverXe build |
-| Detailed inventory | [EFI inventory and configuration](docs/efi-inventory.md) · [Wi-Fi notes](docs/wifi-ax201-sequoia.md) · [PSR/VBL notes](docs/psr-vbl-wake-fix.md) |
+| Detailed inventory | [EFI inventory and configuration](docs/efi-inventory.md) · [Deep Idle sleep/wake fix](docs/s0ix-sleep-wake-fix.md#english) · [Wi-Fi notes](docs/wifi-ax201-sequoia.md) · [PSR/VBL notes](docs/psr-vbl-wake-fix.md) |
 
 
 ## Hardware
@@ -150,10 +155,10 @@ The target input stack requires an upstream [VoodooI2C commit `927797d`](https:/
 | --- | --- |
 | [`EFI/BOOT/BOOTx64.efi`](EFI/BOOT/BOOTx64.efi), [`EFI/OC/OpenCore.efi`](EFI/OC/OpenCore.efi), and [`OpenRuntime.efi`](EFI/OC/Drivers/OpenRuntime.efi) | Recovered from an earlier EFI staging copy from this machine. Their embedded build markers identify an OpenCore 1.0.8 **DEBUG** core, not a RELEASE core |
 | [`OpenCanopy.efi`](EFI/OC/Drivers/OpenCanopy.efi) and Resources | OpenCanopy is from the OpenCore 1.0.8 **RELEASE** archive; Resources are downloaded by the completion script from the pinned OcBinaryData commit above |
-| [Kexts](EFI/OC/Kexts/) and [ACPI](EFI/OC/ACPI/) | The seed includes the WhateverXe 0.9.0 panel fix for 82NC and the S0ixStandby D0 build. Verify 36 entries against [active-files.sha256](active-files.sha256) after assembly |
+| [Kexts](EFI/OC/Kexts/) and [ACPI](EFI/OC/ACPI/) | The seed includes the WhateverXe 0.9.0 panel fix for 82NC, the S0ixStandby D0 build and the BATFULL SSDT. Verify 37 entries against [active-files.sha256](active-files.sha256) after assembly |
 | [`EFI/OC/config.plist`](EFI/OC/config.plist) | Public sanitized configuration generated from [config.template.plist](config.template.plist). It is not the private configuration containing the original machine identity |
 | System-side TGLDmic package | [`downloads/TGLDmic-0.5.0-Siri-Fix.pkg`](downloads/TGLDmic-0.5.0-Siri-Fix.pkg) is an unsigned, HAL-only package; its source change is in [`patches/tgldmic-halsiri.patch`](patches/tgldmic-halsiri.patch) |
-| Source and verification materials | [ACPI DSL](acpi/), the [EFI inventory](docs/efi-inventory.md), the [WhateverXe patch](patches/whateverxe-0.9.0-lenovo-82nc.patch), the [S0ixStandby patch](patches/s0ixstandby-wifi-d0.patch), [AX201 / AirportItlwm notes](docs/wifi-ax201-sequoia.md), [SHA256SUMS.txt](SHA256SUMS.txt), and related licenses |
+| Source and verification materials | [ACPI DSL](acpi/), the [EFI inventory](docs/efi-inventory.md), the [WhateverXe patch](patches/whateverxe-0.9.0-lenovo-82nc.patch), the [S0ixStandby patch](patches/s0ixstandby-wifi-d0.patch), [Deep Idle sleep/wake notes](docs/s0ix-sleep-wake-fix.md#english), [AX201 / AirportItlwm notes](docs/wifi-ax201-sequoia.md), [SHA256SUMS.txt](SHA256SUMS.txt), and related licenses |
 
 The DEBUG core plus RELEASE OpenCanopy combination preserves the provenance of the files that were found. It is not an upstream, all-RELEASE OpenCore distribution. To convert it to a complete OpenCore RELEASE set, replace `BOOTx64.efi`, `OpenCore.efi`, the OpenCore drivers, and Resources together, rerun `ocvalidate`, and repeat USB boot testing.
 
@@ -268,7 +273,7 @@ The current `config.plist` contains 29 Kernel Add entries: 25 enabled and four d
 ## Patches and settings
 
 ```text
-ps2kbdonly=1 -allow3d -disablegfxfirmware -igfxdvmt -tgldmic -nodisplaysleepDC6 -noDC9 dc6config=0 -s0ixwifipm -wex-tgl-panel-wake-pll -wex-inputwake -wex-tgl-render-wait-wa -nopsr -wex-tgl-edp-legacy
+ps2kbdonly=1 -allow3d -disablegfxfirmware -igfxdvmt -tgldmic -nodisplaysleepDC6 -noDC9 dc6config=0 -s0ixwifipm -s0ixacnortc -wex-tgl-panel-wake-pll -wex-inputwake -wex-tgl-render-wait-wa -nopsr -wex-tgl-edp-legacy
 ```
 
 | Area | Change |
@@ -283,7 +288,7 @@ ps2kbdonly=1 -allow3d -disablegfxfirmware -igfxdvmt -tgldmic -nodisplaysleepDC6 
 | Wi-Fi | With `-s0ixwifipm`, the local S0ixStandby 0.5.20 build returns CNVi from D3 to D0 and restores BARs and PCI command if configuration is lost. The recorded Deep Idle cycle reported D3 → D0 |
 | Audio and GPU device properties | On `PciRoot(0x0)/Pci(0x1F,0x3)`, `layout-id` is Data `15000000`. On `PciRoot(0x0)/Pci(0x2,0x0)`, `framebuffer-patch-enable` is `01000000` and `framebuffer-stolenmem` is `0000C003` |
 
-The eight SSDTs cover XCPM, EC/USBX, RHUB, RTC, PNLF backlight, the TPD0 resource table, PEPD and Deep Idle, in that order. The template also contains 14 BIOS-specific ACPI patches for missing scopes, I²C/SPI initialization, `_CRS → XCRS` for TPD0 and `_STA → XSTA` for PEPD. Apply the matching SSDTs and ACPI patches together.
+The nine SSDTs cover XCPM, EC/USBX, RHUB, RTC, PNLF backlight, the TPD0 resource table, PEPD, Deep Idle and the BAT1 battery-full wrapper, in that order. The template also contains 15 BIOS-specific ACPI patches for missing scopes, I²C/SPI initialization, `_CRS → XCRS` for TPD0, `_STA → XSTA` for PEPD and `_BST → XBST` for BAT1. Apply the matching SSDTs and ACPI patches together.
 
 Use `iasl` to build the DSL files. The manifest records the original AML hashes. If a rebuilt hash differs, check the compiler version and the source. Use the matching Dortania prebuilt AML for `SSDT-PLUG-DRTNIA.aml`. [Dortania prebuilt SSDT-PLUG-DRTNIA](https://github.com/dortania/Getting-Started-With-ACPI/blob/master/extra-files/compiled/SSDT-PLUG-DRTNIA.aml)
 
@@ -293,6 +298,7 @@ Use `iasl` to build the DSL files. The manifest records the original AML hashes.
 | --- | --- |
 | **Public seed · boot test pending** | The completed directory needs its own boot test with all required upstream files, including the pinned `927797d` VoodooI2C build |
 | **December 16, 2026 · internal EFI reboot** | The 0.9.0 compatibility build loaded with `WEXTGLLegacyRateRequested=Yes`, `WEXTGLTrainingRateReady=No` and `WEXDPChannelEqualizationReady=Yes`. DPCD `0x100` read back `14 84` after the write. The internal display ran at 2880 × 1800 and 90 Hz with Metal 2 |
+| **December 16, 2026 · Deep Idle sleep/wake fix** | Two AC Deep Idle cycles (207 s and 412 s) had zero automatic DarkWakes and 0.815/0.833 s wake times; S0ixStandby reported battery state `ok` and `FullyCharged=Yes`, with no new GPU Restart, watchdog or panic reports. See [Deep Idle sleep/wake fix](docs/s0ix-sleep-wake-fix.md#english) |
 | **December 16, 2026 · driver status** | RenderWait, Panel WakePLL, InputWake, CSB12 and `TGLPushConstantHoldWorkaroundReady` (`Wa_1409804808`) reported ready. This check covered driver loading and panel startup. Wake and reset behavior still need testing |
 | **November 29, 2026 · original USB EFI** | USB boot, expected WhateverXe UUID and boot arguments, 2880 × 1800 internal display at 90 Hz, and Metal 2 reported by macOS |
 | **November 29, 2026 · original USB EFI** | The user confirmed the internal display and touchpad work. On AC power, the logs recorded one Deep Idle cycle of about 56 seconds with RenderWait enabled, and the user confirmed the display and touchpad worked after wake |
@@ -308,6 +314,12 @@ Focused source tests cover the retained CSB wake path, masked register writes, o
 
 
 ## Change log
+
+### December 16, 2026 — Deep Idle sleep/wake GPU hang fix
+
+- Near-full battery on AC was not reported full, causing automatic DarkWakes every 4–5 minutes; one pre-fix sleep cycle produced 33 DarkWakes and repeated Tiger Lake GPU resumes eventually caused an RCS GPU hang.
+- Added `-s0ixacnortc`, `SSDT-BATFULL-82NC.aml` and a BAT1 `_BST → XBST` ACPI patch to the template.
+- Two AC Deep Idle cycles (207/412 s) produced zero automatic DarkWakes, 0.815/0.833 s wake times and no new GPU Restart, watchdog or panic reports. See [Deep Idle sleep/wake fix and validation](docs/s0ix-sleep-wake-fix.md#english).
 
 ### December 16, 2026 — WhateverXe 0.9.0 and AUO panel startup
 
@@ -336,6 +348,10 @@ Focused source tests cover the retained CSB wake path, masked register writes, o
 - Recorded the first bootable USB EFI, internal display, touchpad, Metal 2, Deep Idle and Wi-Fi D0 experiments.
 
 ## FAQ
+
+### Why does the UI stutter or GPU-hang after sleep/wake?
+
+Run `python3 scripts/check-sleep-fix.py` first. On this machine the trigger was the EC stopping just short of full while macOS did not report `FullyCharged`, causing DarkWakes every 4–5 minutes and repeated Tiger Lake resumes until the RCS Ring stalled. The template now blocks that path with `-s0ixacnortc` and the BATFULL SSDT; see the [Deep Idle sleep/wake notes](docs/s0ix-sleep-wake-fix.md#english).
 
 ### Wi-Fi networks are visible, but the hotspot does not auto-join
 

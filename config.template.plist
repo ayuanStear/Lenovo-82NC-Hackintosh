@@ -78,6 +78,14 @@
 				<key>Path</key>
 				<string>SSDT-DEEPIDLE.aml</string>
 			</dict>
+			<dict>
+				<key>Comment</key>
+				<string>82NC BAT1 battery-full wrapper (AC no-charge near 100%)</string>
+				<key>Enabled</key>
+				<true/>
+				<key>Path</key>
+				<string>SSDT-BATFULL-82NC.aml</string>
+			</dict>
 		</array>
 		<key>Delete</key>
 		<array/>
@@ -730,6 +738,46 @@
 				<data>
 				FCdYU1RBAKAekZKVT1NZUwvfB5CSlU9TWVML3AeTUzBJ
 				RAGkCg+kAA==
+				</data>
+				<key>ReplaceMask</key>
+				<data>
+				</data>
+				<key>Skip</key>
+				<integer>0</integer>
+				<key>TableLength</key>
+				<integer>329902</integer>
+				<key>TableSignature</key>
+				<data>
+				RFNEVA==
+				</data>
+			</dict>
+			<dict>
+				<key>Base</key>
+				<string></string>
+				<key>BaseSkip</key>
+				<integer>0</integer>
+				<key>Comment</key>
+				<string>82NC BAT1 _BST -&gt; XBST for SSDT-BATFULL</string>
+				<key>Count</key>
+				<integer>1</integer>
+				<key>Enabled</key>
+				<true/>
+				<key>Find</key>
+				<data>
+				FEkKX0JTVAg=
+				</data>
+				<key>Limit</key>
+				<integer>0</integer>
+				<key>Mask</key>
+				<data>
+				</data>
+				<key>OemTableId</key>
+				<data>
+				Q0ItMDEAAAA=
+				</data>
+				<key>Replace</key>
+				<data>
+				FEkKWEJTVAg=
 				</data>
 				<key>ReplaceMask</key>
 				<data>
@@ -1572,7 +1620,7 @@
 				AAAAAAAAAAAAAAAAAAA=
 				</data>
 				<key>boot-args</key>
-				<string>ps2kbdonly=1 -allow3d -disablegfxfirmware -igfxdvmt -tgldmic -nodisplaysleepDC6 -noDC9 dc6config=0 -s0ixwifipm -wex-tgl-panel-wake-pll -wex-inputwake -wex-tgl-render-wait-wa -nopsr -wex-tgl-edp-legacy</string>
+				<string>ps2kbdonly=1 -allow3d -disablegfxfirmware -igfxdvmt -tgldmic -nodisplaysleepDC6 -noDC9 dc6config=0 -s0ixwifipm -s0ixacnortc -wex-tgl-panel-wake-pll -wex-inputwake -wex-tgl-render-wait-wa -nopsr -wex-tgl-edp-legacy</string>
 				<key>csr-active-config</key>
 				<data>
 				AwgAAA==

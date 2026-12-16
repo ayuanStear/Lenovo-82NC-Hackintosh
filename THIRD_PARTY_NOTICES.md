@@ -10,7 +10,7 @@ The `EFI/OC/Kexts` files that are downloaded by `scripts/complete-efi.py` remain
 | Lilu, VirtualSMC, CpuTscSync, BrightnessKeys, AppleALC | Recorded versions in the README | BSD-3-Clause notices are in `licenses/`. Lilu also uses Capstone and HDE notices in its upstream source tree. |
 | AMFIAnchor and injector | 0.1.2 | BSD-3-Clause, with dependency and research notices in `licenses/AMFIAnchor-NOTICES.md`. |
 | WhateverXe | [0.9.0 source](https://github.com/b00t0x/WhateverXe/commit/6a928354b034fa6f43eafba795d0293a6d8ea37c) with [82NC changes](patches/whateverxe-0.9.0-lenovo-82nc.patch) | [WhateverXe license](licenses/WhateverXe-LICENSE) |
-| S0ixStandby | Local [Wi-Fi D0 build](patches/s0ixstandby-wifi-d0.patch) | [S0ixStandby license](licenses/S0ixStandby-LICENSE) |
+| S0ixStandby | Local [Wi-Fi D0 build](patches/s0ixstandby-wifi-d0.patch); `SSDT-BATFULL-82NC.dsl` is adapted from its BSD-3-Clause ACPI example | [S0ixStandby license](licenses/S0ixStandby-LICENSE) |
 | TGLDmic | 0.5.0 | BSD-3-Clause code with the Intel SOF firmware notice in `licenses/TGLDmic-SOF-Intel-LICENSE`. |
 | VoodooI2C family | commit `927797d4fcf5aaf2f4ccddd3daafd93f53d3adbf` | GPL components and upstream notices. The exact binary is downloaded from the pinned Dortania build artifact. |
 | VoodooPS2 | 2.3.7 | APSL notices and component-specific terms apply. The binary is downloaded from the upstream release. |
