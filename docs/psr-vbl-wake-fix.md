@@ -7,9 +7,12 @@
 适用机器：Lenovo 82NC，Intel Iris Xe `8086:9A49` revision `03`
 
 适用系统：macOS Sequoia 15.8.3（24H241）
-当前结论：**`-nopsr` 已在一轮内屏熄屏/亮屏测试中消除持续 VBL 超时与 GPU 重置。完整整机睡眠仍待验证。**
+
+**历史验证**　2026 年 12 月 1 日的 0.8.6 构建启用 `-nopsr` 后，在一轮熄屏恢复测试中未出现持续 VBL 超时或 GPU 重置。
 
 ## 简体中文
+
+> **使用 0.9.0 的读者**　本文记录 0.8.6 熄屏后画面卡住的调查。若是开机进入 macOS 时内屏不亮，请先看 [0.9.0 内屏链路训练说明](whateverxe-0.9.0-edp.md)。12 月 16 日实机启动验证使用 `-nopsr` 和 `-wex-tgl-edp-legacy`，未开启 `-wex-tgl-s0-csb-resync`。新版仍需单独测试熄屏恢复与整机睡眠唤醒。
 
 ### 现象
 
@@ -32,7 +35,7 @@ LastContextSwitchReason: ELEMENT_SWITCH | WAIT_ON_SCANLINE
 
 ### 根因判断
 
-这不是整机睡眠本身导致的。当前机器在冷启动后、未进入整机睡眠时也能记录到 VBL 超时。
+这台机器在冷启动后、首次整机睡眠之前也记录过 VBL 超时。
 
 AppleIntelTGLGraphicsFramebuffer 支持 PSR（Panel Self Refresh）。PSR 激活时，面板使用自身刷新，pipe 的 frame counter 可以停止推进；而 macOS 的 `hwWaitForVBlank` 路径仍可能在等待 frame counter 变化。
 
@@ -45,13 +48,13 @@ AppleIntelTGLGraphicsFramebuffer 支持 PSR（Panel Self Refresh）。PSR 激活
 
 ### 修复
 
-在原有启动参数末尾追加：
+历史测试在 0.8.6 原有启动参数末尾追加了这一项。当前配置已经包含它。
 
 ```text
 -nopsr
 ```
 
-有效的启动参数为：
+以下完整参数用于复现 12 月 1 日的测试。新安装请使用 [EFI 清单](efi-inventory.md) 中与当前驱动配套的配置。
 
 ```text
 ps2kbdonly=1 -allow3d -disablegfxfirmware -igfxdvmt -tgldmic -nodisplaysleepDC6 -noDC9 dc6config=0 -s0ixwifipm -wex-tgl-s0-csb-resync -wex-tgl-panel-wake-pll -wex-inputwake -wex-tgl-render-wait-wa -nopsr
@@ -59,11 +62,11 @@ ps2kbdonly=1 -allow3d -disablegfxfirmware -igfxdvmt -tgldmic -nodisplaysleepDC6 
 
 `-nopsr` 是 AppleIntelTGLGraphicsFramebuffer 自带参数。它关闭 PSR，但不会关闭背光、eDP 链路、显示 pipe 或 Metal。
 
-此外，仓库中的 WhateverXe 二进制还包含 Linux Tiger Lake `Wa_1409804808` 修正：在原有的 `ROW_CHICKEN2 (0xE4F4)` masked 写入中加入 `GEN12_PUSH_CONST_DEREF_HOLD_DIS` bit 8。该修正不是本次 VBL 卡屏的主修复，但属于 Tiger Lake 渲染上下文必需 workaround。
+0.8.6 测试版和当前 0.9.0 兼容版都保留了 Tiger Lake `Wa_1409804808`。它在 `ROW_CHICKEN2 (0xE4F4)` 的掩码写入中加入 `GEN12_PUSH_CONST_DEREF_HOLD_DIS` bit 8，用于渲染上下文恢复。本次熄屏复测针对的是 `-nopsr`。
 
 ### 实机验证
 
-2026-12-01 在当前 EFI 上验证：
+2026 年 12 月 1 日，原机使用当时的 0.8.6 配置完成了以下测试。
 
 - 启动参数确认包含 `-nopsr`；
 - 13:44:35 主动熄屏；
@@ -97,7 +100,7 @@ ls -lt /Library/Logs/DiagnosticReports | grep 'Kernel_.*gpuRestart' | head
 
 ### 回滚
 
-先只回退这一个变量：
+仅回退 PSR 实验时，保留当前 eDP 参数与驱动。
 
 1. 从 `config.plist` 的 `boot-args` 中删除 `-nopsr`；
 2. 保留原来的 WhateverXe 二进制；
@@ -105,7 +108,9 @@ ls -lt /Library/Logs/DiagnosticReports | grep 'Kernel_.*gpuRestart' | head
 
 如果出现黑屏或显示异常，恢复写入前的完整 `config.plist` 备份。不要同时替换 kext、ACPI 或其他 OpenCore 设置。
 
-### 文件哈希
+### 历史文件哈希
+
+以下记录对应 2026 年 12 月 1 日的提交 `aaee389`。校验当前版本时请使用 [SHA256SUMS.txt](../SHA256SUMS.txt)。
 
 ```text
 WhateverXe binary:
@@ -118,6 +123,8 @@ Repository sanitized EFI config:
 ---
 
 ## English
+
+> **For 0.9.0 users**　This page records a display-wake freeze on the December 1 build of 0.8.6. If the panel goes dark during macOS startup, see the [0.9.0 eDP link training notes](whateverxe-0.9.0-edp.md). The December 16 boot test used `-nopsr` and `-wex-tgl-edp-legacy` with `-wex-tgl-s0-csb-resync` off. Display wake and full-system sleep still need separate tests on 0.9.0.
 
 ### Symptom
 
@@ -140,7 +147,7 @@ The RCS ring is already idle, but a render context is still waiting for a displa
 
 ### Root cause assessment
 
-This is not caused by full-system sleep alone. The same VBL timeouts were observed after cold boot and before any full-system sleep.
+The reference machine also logged VBL timeouts after a cold boot, before the first full-system sleep.
 
 AppleIntelTGLGraphicsFramebuffer supports Panel Self Refresh (PSR). While PSR is active, the panel refreshes from its own buffer and the pipe frame counter can stop advancing. Apple's `hwWaitForVBlank` path can still wait for a frame-counter change.
 
@@ -153,13 +160,13 @@ The evidence therefore points to this chain:
 
 ### Fix
 
-Append this to the existing boot arguments:
+The 0.8.6 test added the following argument. The current configuration already includes it.
 
 ```text
 -nopsr
 ```
 
-Full tested string:
+The following string reproduces the December 1 test. For a new installation, use the current settings in the [EFI inventory](efi-inventory.md#english).
 
 ```text
 ps2kbdonly=1 -allow3d -disablegfxfirmware -igfxdvmt -tgldmic -nodisplaysleepDC6 -noDC9 dc6config=0 -s0ixwifipm -wex-tgl-s0-csb-resync -wex-tgl-panel-wake-pll -wex-inputwake -wex-tgl-render-wait-wa -nopsr
@@ -167,11 +174,11 @@ ps2kbdonly=1 -allow3d -disablegfxfirmware -igfxdvmt -tgldmic -nodisplaysleepDC6 
 
 `-nopsr` is a native AppleIntelTGLGraphicsFramebuffer option. It disables PSR without disabling the backlight, eDP link, display pipe or Metal.
 
-The WhateverXe binary in this repository also includes Linux Tiger Lake `Wa_1409804808`: bit 8 (`GEN12_PUSH_CONST_DEREF_HOLD_DIS`) is merged into the existing masked `ROW_CHICKEN2 (0xE4F4)` context write. That workaround is not the primary fix for the wake failure, but it is a required Tiger Lake context workaround.
+The tested 0.8.6 build and the current 0.9.0 build both include Tiger Lake `Wa_1409804808`. It adds bit 8 (`GEN12_PUSH_CONST_DEREF_HOLD_DIS`) to the masked `ROW_CHICKEN2 (0xE4F4)` write during render context restoration. The display-wake test focused on `-nopsr`.
 
 ### Hardware validation
 
-Validated on 2026-12-01 with the active EFI:
+The reference machine ran the following test on 2026-12-01 with the 0.8.6 configuration.
 
 - boot arguments contained `-nopsr`;
 - display was turned off at 13:44:35;
@@ -205,10 +212,12 @@ ls -lt /Library/Logs/DiagnosticReports | grep 'Kernel_.*gpuRestart' | head
 
 ### Rollback
 
-Change only one variable first:
+To revert only the PSR experiment, keep the eDP settings and driver in place.
 
 1. remove `-nopsr` from `boot-args` in `config.plist`;
 2. keep the current WhateverXe binary;
 3. reboot and confirm the internal display and Metal still work.
 
 If the display does not light up, restore the complete `config.plist` backup taken before the change. Do not replace the kext, ACPI files or other OpenCore settings at the same time.
+
+The [historical hashes](#历史文件哈希) above refer to commit `aaee389`. Check the current distribution against [SHA256SUMS.txt](../SHA256SUMS.txt).

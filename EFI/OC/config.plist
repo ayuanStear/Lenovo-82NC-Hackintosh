@@ -909,9 +909,9 @@
 				<key>Arch</key>
 				<string>x86_64</string>
 				<key>BundlePath</key>
-				<string>WhateverXe-0.8.6-RenderWait-20261129.kext</string>
+				<string>WhateverXe-0.9.0-82NC-LegacyEDP-1216.kext</string>
 				<key>Comment</key>
-				<string>WhateverXe 0.8.6 PadCfgWake with panel PLL, retained CSB, and input wake</string>
+				<string>WhateverXe 0.9.0 82NC - native eDP rate, WakePLL, InputWake, RenderWait, CSB12</string>
 				<key>Enabled</key>
 				<true/>
 				<key>ExecutablePath</key>
@@ -1572,7 +1572,7 @@
 				AAAAAAAAAAAAAAAAAAA=
 				</data>
 				<key>boot-args</key>
-				<string>ps2kbdonly=1 -allow3d -disablegfxfirmware -igfxdvmt -tgldmic -nodisplaysleepDC6 -noDC9 dc6config=0 -s0ixwifipm -wex-tgl-s0-csb-resync -wex-tgl-panel-wake-pll -wex-inputwake -wex-tgl-render-wait-wa -nopsr</string>
+				<string>ps2kbdonly=1 -allow3d -disablegfxfirmware -igfxdvmt -tgldmic -nodisplaysleepDC6 -noDC9 dc6config=0 -s0ixwifipm -wex-tgl-panel-wake-pll -wex-inputwake -wex-tgl-render-wait-wa -nopsr -wex-tgl-edp-legacy</string>
 				<key>csr-active-config</key>
 				<data>
 				AwgAAA==
