@@ -1,6 +1,7 @@
 # SHA256	archive or file name	upstream URL	items to copy into EFI/OC (comma-separated)
-# AirportItlwm PR #44 CI artifact: merge 90d4c8e + main 7204c69 (59cec91). nightly.link proxies run 41943992320; the outer Actions ZIP contains a nested kext ZIP. The GitHub artifact expires 2027-02-03.
-62f0c2889466d6c9176e559adb7eaafff1437144b769e23cc98aa78eb7adb30a	AirportItlwm-pr44.zip	https://nightly.link/laobamac/itlwm/suites/113659773451/artifacts/13426772147	Kexts/AirportItlwm.kext
+# XeGuC 0.2.0 official release. Contains XeGuC.kext and XeGuCFirmware.kext (tgl_guc_70.bin 70.49.5).
+# AirportItlwm 2.4.0 PR #44 + 82NC wakefix v2 is shipped directly in EFI/OC/Kexts; source patch: patches/airportitlwm-wakefix-v2.patch.
+b56670a62196298cdc6e9b933b84a42b960909e04d5d89c6b90a84b51f502b2e	XeGuC-0.2.0.zip	https://github.com/rodgod-rr/XeGuC/releases/download/v0.2.0/XeGuC-0.2.0-macOS-26.7.3-25G342.zip	Kexts/XeGuC.kext,Kexts/XeGuCFirmware.kext
 42dab238872b2f9e61ac79a23bd2ebedc7e73b93a09bfe93693315509eb9d7a2	PC711Probe.zip	https://github.com/hrx114514x/PC711Probe/releases/download/v1.8.1/PC711Probe.zip	Kexts/PC711Probe.kext
 78418daa11f620012fc53ba68cbd643c2642a45f2f96c594fd01aaf2bc68fe2b	IntelBluetooth.zip	https://github.com/OpenIntelWireless/IntelBluetoothFirmware/releases/download/v2.4.0/IntelBluetooth-v2.4.0.zip	Kexts/IntelBluetoothFirmware.kext,Kexts/IntelBTPatcher.kext
 e1c1c55347526d031a8ae2fdd1f52efa3019161e497fb38e1cfa809752f8af21	BrcmPatchRAM.zip	https://github.com/acidanthera/BrcmPatchRAM/releases/download/2.7.2/BrcmPatchRAM-2.7.2-RELEASE.zip	Kexts/BlueToolFixup.kext

@@ -8,7 +8,7 @@ import subprocess
 import sys
 
 
-BUILD = "5C948669-D9C8-3F7D-8880-427A1812778A"
+BUILD = "E4EA746D-8896-3671-83BF-6048718A30B1"
 ARG = "-wex-tgl-edp-legacy"
 FLAGS = {
     "WEXTGLLegacyRateRequested": True,

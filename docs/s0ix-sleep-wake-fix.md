@@ -7,6 +7,8 @@
 - 系统：macOS Sequoia 15.8.3（24H241）
 - 相关组件：WhateverXe 0.9.0 82NC LegacyEDP、WhateverXe Graphics 0.4.6、S0ixStandby 0.5.20、OpenCore 1.0.8
 
+> **2026-12-17/18 后续更新：** 本页保留 2026-12-16 的 BATFULL / AC RTC DarkWake 根因与验收记录。当前 EFI 还包含 S0ixStandby 0.10.6、`-s0ixlpssd3`、`-s0ixpwrbtnwake`、`SSDT-LIDWAKE`、AirportItlwm wakefix v2 和 XeGuC Scheduler 3；完整状态见 [输入/电源/LPSS 唤醒修复](s0ix-input-wake-fixes.md)、[Wi-Fi wakefix v2](wifi-wakefix-v2.md) 与 [XeGuC Scheduler 3 修复](xeguc-scheduler3-gpu-fix.md)。真正 S0ix 驻留仍未达标（`PC10=0%`、`SLP_S0=0`，`CNVI` 仍是 blocker）。
+
 ## 简体中文
 
 ### 现象
@@ -90,6 +92,8 @@ python3 scripts/check-sleep-fix.py
 ---
 
 ## English
+
+> **December 17–18 follow-up:** This page preserves the December 16 BATFULL / AC RTC DarkWake root cause and validation record. The current EFI also includes S0ixStandby 0.10.6, `-s0ixlpssd3`, `-s0ixpwrbtnwake`, `SSDT-LIDWAKE`, AirportItlwm wakefix v2 and XeGuC Scheduler 3; see [input/power/LPSS wake fixes](s0ix-input-wake-fixes.md#english), [Wi-Fi wakefix v2](wifi-wakefix-v2.md#english) and [XeGuC Scheduler 3 fixes](xeguc-scheduler3-gpu-fix.md#english). Real S0ix residency is still not achieved (`PC10=0%`, `SLP_S0=0`, `CNVI` remains the blocker).
 
 ### Symptom
 

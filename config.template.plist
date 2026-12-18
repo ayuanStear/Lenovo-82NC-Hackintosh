@@ -86,6 +86,14 @@
 				<key>Path</key>
 				<string>SSDT-BATFULL-82NC.aml</string>
 			</dict>
+			<dict>
+				<key>Comment</key>
+				<string>82NC LID0 _PRW on EC GPE 0x6e (lid-open wake)</string>
+				<key>Enabled</key>
+				<true/>
+				<key>Path</key>
+				<string>SSDT-LIDWAKE.aml</string>
+			</dict>
 		</array>
 		<key>Delete</key>
 		<array/>
@@ -957,13 +965,49 @@
 				<key>Arch</key>
 				<string>x86_64</string>
 				<key>BundlePath</key>
-				<string>WhateverXe-0.9.0-82NC-LegacyEDP-1216.kext</string>
+				<string>WhateverXe-0.9.0-82NC-XeGuC-20261218.kext</string>
 				<key>Comment</key>
-				<string>WhateverXe 0.9.0 82NC - native eDP rate, WakePLL, InputWake, RenderWait, CSB12</string>
+				<string>WhateverXe 0.9.0 82NC - XeGuC scheduler 3, native eDP, WakePLL, InputWake, RenderWait, CSB12, POSH repair</string>
 				<key>Enabled</key>
 				<true/>
 				<key>ExecutablePath</key>
 				<string>Contents/MacOS/WhateverXe</string>
+				<key>MaxKernel</key>
+				<string>24.99.99</string>
+				<key>MinKernel</key>
+				<string>24.0.0</string>
+				<key>PlistPath</key>
+				<string>Contents/Info.plist</string>
+			</dict>
+			<dict>
+				<key>Arch</key>
+				<string>x86_64</string>
+				<key>BundlePath</key>
+				<string>XeGuC.kext</string>
+				<key>Comment</key>
+				<string>XeGuC 0.2.0 - GuC 70 Scheduler 3 (IGGuC)</string>
+				<key>Enabled</key>
+				<true/>
+				<key>ExecutablePath</key>
+				<string>Contents/MacOS/XeGuC</string>
+				<key>MaxKernel</key>
+				<string>24.99.99</string>
+				<key>MinKernel</key>
+				<string>24.0.0</string>
+				<key>PlistPath</key>
+				<string>Contents/Info.plist</string>
+			</dict>
+			<dict>
+				<key>Arch</key>
+				<string>x86_64</string>
+				<key>BundlePath</key>
+				<string>XeGuCFirmware.kext</string>
+				<key>Comment</key>
+				<string>XeGuC Firmware 0.1.0 - tgl_guc_70.bin 70.49.5</string>
+				<key>Enabled</key>
+				<true/>
+				<key>ExecutablePath</key>
+				<string>Contents/MacOS/XeGuCFirmware</string>
 				<key>MaxKernel</key>
 				<string>24.99.99</string>
 				<key>MinKernel</key>
@@ -1409,7 +1453,7 @@
 				<key>BundlePath</key>
 				<string>S0ixStandby.kext</string>
 				<key>Comment</key>
-				<string>S0ixStandby 0.5.20 D0 wake fix for 82NC Deep Idle test</string>
+				<string>S0ixStandby 0.10.6 LPSS/TPM/PCI/Wi-Fi wake fixes for 82NC Deep Idle</string>
 				<key>Enabled</key>
 				<true/>
 				<key>ExecutablePath</key>
@@ -1620,7 +1664,7 @@
 				AAAAAAAAAAAAAAAAAAA=
 				</data>
 				<key>boot-args</key>
-				<string>ps2kbdonly=1 -allow3d -disablegfxfirmware -igfxdvmt -tgldmic -nodisplaysleepDC6 -noDC9 dc6config=0 -s0ixwifipm -s0ixacnortc -wex-tgl-panel-wake-pll -wex-inputwake -wex-tgl-render-wait-wa -nopsr -wex-tgl-edp-legacy</string>
+				<string>ps2kbdonly=1 -allow3d -igfxdvmt -tgldmic -nodisplaysleepDC6 -noDC9 dc6config=0 -s0ixwifipm -s0ixtpmidle -s0ixacnortc -wex-tgl-panel-wake-pll -wex-inputwake -wex-tgl-render-wait-wa -nopsr -wex-tgl-edp-legacy -s0ixlpssd3 -wex-tgl-no-posh -s0ixpwrbtnwake -s0ixd3 -wex-g15-kbdwake-off -xeguc-modo3 -xeguc-nogucrc -xeguc-prio</string>
 				<key>csr-active-config</key>
 				<data>
 				AwgAAA==

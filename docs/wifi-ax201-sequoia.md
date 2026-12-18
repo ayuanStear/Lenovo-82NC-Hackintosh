@@ -2,16 +2,20 @@
 
 [简体中文](#简体中文) · [English](#english)
 
-测试日期：2026-12-01
+基线测试日期：2026-12-01
+
+当前更新：2026-12-17/18（wakefix v2）
 
 适用系统：macOS Sequoia 15.8.3（24H241）
 
 适用网卡：Intel AX201 CNVi，PCI `8086:A0F0`，子系统 `8086:0074`
 
-当前配置：AirportItlwm PR #44，合并提交 `59cec91`，固件 API 77
+当前配置：AirportItlwm PR #44，合并提交 `59cec91` + 本机 `wakefix v2` 补丁，固件 API 77
 
 > [!NOTE]
 > PR #44 不是稳定版发布，而是针对 AX201 开机、唤醒和 Wi-Fi 开关慢重连的测试修复。当前配置已在实机通过 Wi-Fi 开关、`airportd` 重载和睡眠唤醒验证；最终 Auto-Join 配置写入后的完整冷启动仍应作为单独测试记录。
+>
+> **2026-12-17 · 82NC wakefix v2**　当前 `AirportItlwm.kext` 在 PR #44 基础上增加 `WEXWCLWakeFix = early-reset-v2`、wake hold 与更早的 `enableAdapter()`，用于修复快速 Deep Idle 唤醒后 IO80211 在驱动 ready 前扫描失败的问题。二进制 SHA-256 为 `b64a133a8934cde976e5a403fea33f3d367513b946d494913ecc6fdbd6fc39de`，补丁和完整说明见 [wakefix v2](wifi-wakefix-v2.md)。
 
 ## 简体中文
 
@@ -48,6 +52,8 @@ PR #44 的改动包括：
 - 修复扫描中止、固件重启和后续扫描请求之间的竞争；
 - 恢复连接状态下的 Wi-Fi 省电。
 
+2026-12-17 的 **wakefix v2** 在 PR #44 基础上进一步恢复原生 `DRIVER_RESET_BEGIN → DRIVER_READY → DRIVER_STOPPED` 顺序，在 `setPowerStateOn` 之后尽早调用 `enableAdapter()` 启动 `iwx_init()`，并在 reset/ready 间隙暂存一个 scan/join 请求，避免 IO80211 在驱动 ready 前发起扫描。
+
 #### 2. 手机热点被 macOS 关闭自动加入
 
 当前网络是 Android 手机热点时，系统配置可能包含：
@@ -68,15 +74,22 @@ disabled=yes, ph=yes
 
 ### 仓库中的驱动变更
 
-- 基线主线：`7204c69`
-- PR head：`90d4c8e`
-- GitHub 测试合并提交：`59cec91`
+当前 2026-12-17/18 配置：
+
+- 基线源码：PR #44 测试合并 `59cec91`（`90d4c8e` + `7204c69`）
+- 本地补丁：`patches/airportitlwm-wakefix-v2.patch`
+- WakeFix 模式：`early-reset-v2`（显式 wake hold、原生 reset/ready 顺序、更早调用 `enableAdapter()`）
+- 当前二进制 SHA-256：`b64a133a8934cde976e5a403fea33f3d367513b946d494913ecc6fdbd6fc39de`
+- Mach-O UUID：`09AFE74E-3D5A-365F-8087-406710F17F59`
+- 运行时报告：`itlwm: 2.4.0_59cec91 fw: 77.563a6e92.0`
+- 当前 EFI 种子直接包含 `EFI/OC/Kexts/AirportItlwm.kext`；`UPSTREAM.tsv` 不再包含 AirportItlwm Actions 产物，`complete-efi.py` 仍按 `active-files.sha256` 校验种子中的驱动文件
+- 完整说明：[Wi-Fi wakefix v2](wifi-wakefix-v2.md)
+
+2026-12-01 PR #44 基线（不含 wakefix v2）：
+
 - CI run：<https://github.com/laobamac/itlwm/actions/runs/41943992320>
 - 外层 Actions ZIP SHA-256：`62f0c2889466d6c9176e559adb7eaafff1437144b769e23cc98aa78eb7adb30a`
-- `AirportItlwm` Mach-O SHA-256：`bc35eda5579e83b087285a2e5a1c2b77839f9ce92e3c98f940d4aff259d3d80c`
-- 实机报告：`itlwm: 2.4.0_59cec91 fw: 77.563a6e92.0`
-
-`scripts/complete-efi.py` 现在支持 GitHub Actions 外层 ZIP 内的嵌套 kext ZIP；`UPSTREAM.tsv` 固定外层 ZIP 的 SHA-256，解包后由 `active-files.sha256` 校验驱动二进制。
+- PR #44 基线 Mach-O SHA-256：`bc35eda5579e83b087285a2e5a1c2b77839f9ce92e3c98f940d4aff259d3d80c`
 
 ### 自动加入修复
 
@@ -94,7 +107,17 @@ disabled=yes, ph=yes
 
 ### 实机验证
 
-修复后：
+2026-12-18 当前 wakefix v2 单轮 Deep Idle 验证：
+
+```text
+WEXWCLWakeFix = early-reset-v2
+WEXWCLWakeHold = No
+WEXWCLWakeTrace = ...sleepOff...stopped...sleepOn...wakeEnable...resetBegin...scanHold...ready...resumeScan...scanStart...
+```
+
+当前驱动完成了完整的 `resetBegin → ready → resumeScan → scanStart` 唤醒轨迹，Deep Idle 唤醒后 Wi-Fi 完成 sleep D3 → wake D0 restore OK。仍需继续做多轮睡眠、过夜、仅电池和合盖唤醒验证。
+
+2026-12-01 PR #44 基线（不含 wakefix v2）验证：
 
 ```text
 Wi-Fi 关闭/开启并重载 airportd：
@@ -116,21 +139,15 @@ Wi-Fi 关闭/开启并重载 airportd：
 - 当前网络自动加入：`disabled=0`
 - 网关：0% 丢包，约 2–4 ms
 
-唤醒最初仍有 4 次很短的驱动未就绪扫描失败，但自动加入随即重试成功。用户侧网络在约 5 秒恢复。
+该基线唤醒最初仍有 4 次很短的驱动未就绪扫描失败，但自动加入随即重试成功；这个竞态正是 wakefix v2 要修复的问题。
 
 ### 已知限制
 
-1. 完整“扫描所有网络”仍可能约 9 秒；PR #44 优化的是自动加入路径，不改变连接状态下的全扫描驻留上限。
+1. 完整“扫描所有网络”仍可能约 9 秒；PR #44 + wakefix v2 优化的是自动加入、重连和唤醒时序，不改变连接状态下的全扫描驻留上限。
 2. `itlwm_scanout=360` 可进一步压低连接状态下全扫描时间，但该补丁尚未进入当前构建。
 3. `awdl0` 不存在仍是 AirportItlwm 的已知限制；AirDrop、接力、通用剪贴板等连续互通功能可能不可用。
-4. PR #44 是测试构建。GitHub Actions 构建产物有时效，过期后需要从同一分支重新构建或使用本地 `--archives` 提供已下载的 `AirportItlwm-pr44.zip`。
-5. 通过 `nightly.link` 下载 GitHub Actions 产物时，服务可能短暂返回 500；补全脚本已增加 `--retry-all-errors` 重试。仍失败时，从相同 CI run 人工下载外层 ZIP 后执行：
-
-```sh
-python3 scripts/complete-efi.py --archives /path/to/archive-directory
-```
-
-目录中的文件名必须为 `AirportItlwm-pr44.zip`，并保持 `UPSTREAM.tsv` 记录的 SHA-256 不变。
+4. PR #44 是测试分支，不是稳定版；当前发布种子直接携带 wakefix v2 二进制，源码重建使用 [wakefix v2 补丁](../patches/airportitlwm-wakefix-v2.patch)。
+5. 部分 CoreWLAN / `networksetup` 查询在已连接时仍可能失败；多轮唤醒和长睡眠场景仍需继续观察。
 
 ### 核对命令
 
@@ -192,6 +209,8 @@ PR #44 adds:
 - fixes for scan-abort, firmware-restart and pending-scan races;
 - connected-state Wi-Fi power management.
 
+**Wakefix v2** (December 17, 2026) builds on PR #44 by restoring native `DRIVER_RESET_BEGIN → DRIVER_READY → DRIVER_STOPPED` ordering, starting `iwx_init()` earlier via `enableAdapter()` after `setPowerStateOn`, and holding one scan/join request until READY so IO80211 cannot scan before the driver is available.
+
 #### 2. macOS auto-join disabled for the personal hotspot
 
 A phone hotspot can be stored as:
@@ -212,15 +231,22 @@ The driver can be working correctly while macOS never attempts the join. After m
 
 ### Driver revision in this repository
 
-- Main baseline: `7204c69`
-- PR head: `90d4c8e`
-- GitHub test merge: `59cec91`
+Current December 17–18, 2026 configuration:
+
+- Baseline source: PR #44 test merge `59cec91` (`90d4c8e` + `7204c69`)
+- Local patch: `patches/airportitlwm-wakefix-v2.patch`
+- WakeFix mode: `early-reset-v2` (explicit wake hold, native reset/ready order, earlier `enableAdapter()`)
+- Current binary SHA-256: `b64a133a8934cde976e5a403fea33f3d367513b946d494913ecc6fdbd6fc39de`
+- Mach-O UUID: `09AFE74E-3D5A-365F-8087-406710F17F59`
+- Runtime report: `itlwm: 2.4.0_59cec91 fw: 77.563a6e92.0`
+- The EFI seed ships `EFI/OC/Kexts/AirportItlwm.kext` directly; `UPSTREAM.tsv` no longer contains the AirportItlwm Actions artifact, while `complete-efi.py` still verifies the seeded file through `active-files.sha256`
+- Full notes: [Wi-Fi wakefix v2](wifi-wakefix-v2.md#english)
+
+December 1, 2026 PR #44 baseline (without wakefix v2):
+
 - CI run: <https://github.com/laobamac/itlwm/actions/runs/41943992320>
 - Outer Actions ZIP SHA-256: `62f0c2889466d6c9176e559adb7eaafff1437144b769e23cc98aa78eb7adb30a`
-- AirportItlwm Mach-O SHA-256: `bc35eda5579e83b087285a2e5a1c2b77839f9ce92e3c98f940d4aff259d3d80c`
-- Runtime report: `itlwm: 2.4.0_59cec91 fw: 77.563a6e92.0`
-
-`scripts/complete-efi.py` now handles the nested kext ZIP inside the Actions artifact. `UPSTREAM.tsv` pins the outer ZIP and `active-files.sha256` verifies the extracted Mach-O.
+- PR #44 baseline Mach-O SHA-256: `bc35eda5579e83b087285a2e5a1c2b77839f9ce92e3c98f940d4aff259d3d80c`
 
 ### Fix auto-join through macOS
 
@@ -237,6 +263,18 @@ Remove long-unused saved networks through the Wi-Fi settings panel or `networkse
 Set the phone hotspot to **WPA2 only** when possible. WPA2/WPA3 transition mode remains less compatible with Intel AirportItlwm.
 
 ### Validation
+
+Current December 18 wakefix v2 Deep Idle result:
+
+```text
+WEXWCLWakeFix = early-reset-v2
+WEXWCLWakeHold = No
+WEXWCLWakeTrace = ...sleepOff...stopped...sleepOn...wakeEnable...resetBegin...scanHold...ready...resumeScan...scanStart...
+```
+
+The current driver completed the full `resetBegin → ready → resumeScan → scanStart` wake trace, and Wi-Fi reported sleep D3 → wake D0 restore OK after Deep Idle. Repeated sleep, overnight, battery-only and clamshell wake tests remain pending.
+
+December 1, 2026 PR #44 baseline validation (without wakefix v2):
 
 ```text
 Wi-Fi off/on after airportd reload:
@@ -258,21 +296,15 @@ Also verified:
 - current network `disabled=0`;
 - gateway 0% loss at about 2–4 ms.
 
-Four short scans still failed immediately after wake while the driver was becoming available. Auto-join retried and the user-visible network returned in about five seconds.
+That baseline still produced four short failed scans immediately after wake before auto-join retried; this is the race addressed by wakefix v2.
 
 ### Limitations
 
-1. A full scan can still take about 9 seconds. PR #44 improves the join path, not the connected full-scan dwell cap.
-2. `itlwm_scanout=360` is a separate, unmerged experiment.
+1. A full scan can still take about 9 seconds. PR #44 + wakefix v2 improve auto-join, reconnect and wake timing, not the connected full-scan dwell cap.
+2. `itlwm_scanout=360` remains a separate, unmerged experiment.
 3. `awdl0` is still missing; AirDrop, Continuity and Universal Clipboard may not work.
-4. PR #44 is an experimental build. GitHub Actions artifacts expire; rebuild the branch or provide a previously downloaded archive.
-5. If `nightly.link` returns a transient 500, retry or download the same Actions artifact manually and run:
-
-```sh
-python3 scripts/complete-efi.py --archives /path/to/archive-directory
-```
-
-The file must be named `AirportItlwm-pr44.zip` and match the SHA-256 in `UPSTREAM.tsv`.
+4. PR #44 is an experimental branch, not a stable release. The seed ships the wakefix v2 binary directly; source rebuilds use the [wakefix v2 patch](../patches/airportitlwm-wakefix-v2.patch).
+5. Some CoreWLAN / `networksetup` queries may still fail while connected. Repeated wake and long-sleep scenarios still need observation.
 
 ### Checks
 

@@ -1,0 +1,344 @@
+diff --git a/AirportItlwm/AirportItlwmSkywalkInterface.hpp b/AirportItlwm/AirportItlwmSkywalkInterface.hpp
+--- a/AirportItlwm/AirportItlwmSkywalkInterface.hpp
++++ b/AirportItlwm/AirportItlwmSkywalkInterface.hpp
+@@ -427,6 +427,7 @@
+     void stopWCL();
+     void handleWCLEvent(int, void *);
+     void handleWCLLink(bool);
++    void postWCLDriverAvailable(bool available);
+     void completeWCLScan();
+ private:
+     static IOReturn wclCommand(OSObject *, void *, void *, void *, void *);
+diff --git a/AirportItlwm/AirportItlwmV2.cpp b/AirportItlwm/AirportItlwmV2.cpp
+--- a/AirportItlwm/AirportItlwmV2.cpp
++++ b/AirportItlwm/AirportItlwmV2.cpp
+@@ -7,6 +7,7 @@
+ //
+ 
+ #include "AirportItlwmV2.hpp"
++#include <kern/clock.h>
+ #include <sys/_netstat.h>
+ #include <crypto/sha1.h>
+ #include <net80211/ieee80211_priv.h>
+@@ -139,6 +140,12 @@
+ {
+     XYLog("%s\n", __PRETTY_FUNCTION__);
+     bool ret = super::init(properties);
++#ifdef AIRPORT_WCL
++    setProperty("WEXWCLWakeFix", "early-reset-v2");
++    wclWakeHold = false;
++    wclTraceLen = 0;
++    wclTraceBuf[0] = 0;
++#endif
+     awdlSyncEnable = true;
+     power_state = 0;
+     memset(geo_location_cc, 0, sizeof(geo_location_cc));
+@@ -544,8 +551,18 @@
+     XYLog("%s\n", __PRETTY_FUNCTION__);
+     super::enable(netif);
+     _fCommandGate->enable();
+-    if (power_state)
++#ifdef AIRPORT_WCL
++    recordWCLTrace("enable");
++#endif
++    if (power_state) {
++#ifdef AIRPORT_WCL
++        auto ic = fHalService ? fHalService->get80211Controller() : nullptr;
++        if (ic && !(ic->ic_if.if_flags & IFF_RUNNING))
++            setWCLWakeHold(true);
++        recordWCLTrace("enableAdapter");
++#endif
+         enableAdapter(bsdInterface);
++    }
+     return kIOReturnSuccess;
+ }
+ 
+@@ -1348,8 +1365,47 @@
+     {
+         self->setPowerStateOn();
+         self->release();
++    }
++}
++
++#ifdef AIRPORT_WCL
++void AirportItlwm::resetWCLTrace()
++{
++    wclWakeHold = false;
++    wclTraceLen = 0;
++    wclTraceBuf[0] = 0;
++    setProperty("WEXWCLWakeHold", kOSBooleanFalse);
++    setProperty("WEXWCLWakeTrace", wclTraceBuf);
++}
++
++void AirportItlwm::recordWCLTrace(const char *event, long value)
++{
++    if (!event)
++        return;
++    setProperty("WEXWCLWakeHold", wclWakeHold ? kOSBooleanTrue : kOSBooleanFalse);
++    if (wclTraceLen >= sizeof(wclTraceBuf) - 1)
++        return;
++    uint64_t ns = 0;
++    absolutetime_to_nanoseconds(mach_absolute_time(), &ns);
++    unsigned sec = unsigned(ns / 1000000000ULL);
++    unsigned ms = unsigned((ns % 1000000000ULL) / 1000000ULL);
++    int n;
++    if (value >= 0)
++        n = snprintf(wclTraceBuf + wclTraceLen, sizeof(wclTraceBuf) - wclTraceLen,
++                     "%s%u.%03u=%s:%ld", wclTraceLen ? "," : "", sec, ms, event, value);
++    else
++        n = snprintf(wclTraceBuf + wclTraceLen, sizeof(wclTraceBuf) - wclTraceLen,
++                     "%s%u.%03u=%s", wclTraceLen ? "," : "", sec, ms, event);
++    if (n > 0) {
++        size_t used = size_t(n);
++        if (used >= sizeof(wclTraceBuf) - wclTraceLen)
++            wclTraceLen = sizeof(wclTraceBuf) - 1;
++        else
++            wclTraceLen += uint32_t(used);
++        setProperty("WEXWCLWakeTrace", wclTraceBuf);
+     }
+ }
++#endif
+ 
+ IOReturn AirportItlwm::registerWithPolicyMaker(IOService *policyMaker)
+ {
+@@ -1374,7 +1430,14 @@
+ {
+     XYLog("%s\n", __FUNCTION__);
+     pmPowerState = kPowerStateOff;
++#ifdef AIRPORT_WCL
++    resetWCLTrace();
++    recordWCLTrace("sleepOff");
++#endif
+     disableAdapter(bsdInterface);
++#ifdef AIRPORT_WCL
++    recordWCLTrace("sleepStopped");
++#endif
+     pmPolicyMaker->acknowledgeSetPowerState();
+ }
+ 
+@@ -1383,4 +1446,15 @@
+     XYLog("%s\n", __FUNCTION__);
+     pmPowerState = kPowerStateOn;
+     pmPolicyMaker->acknowledgeSetPowerState();
++#ifdef AIRPORT_WCL
++    recordWCLTrace("sleepOn");
++    if (power_state && bsdInterface && fHalService) {
++        auto ic = fHalService->get80211Controller();
++        if (ic && !(ic->ic_if.if_flags & IFF_RUNNING)) {
++            setWCLWakeHold(true);
++            recordWCLTrace("wakeEnable");
++            enableAdapter(bsdInterface);
++        }
++    }
++#endif
+ }
+diff --git a/AirportItlwm/AirportItlwmV2.hpp b/AirportItlwm/AirportItlwmV2.hpp
+--- a/AirportItlwm/AirportItlwmV2.hpp
++++ b/AirportItlwm/AirportItlwmV2.hpp
+@@ -215,6 +215,13 @@
+     virtual IOReturn setWakeOnMagicPacket( bool active ) override;
+     void setPowerStateOff(void);
+     void setPowerStateOn(void);
++#ifdef AIRPORT_WCL
++    bool isWCLWakeHold() const { return wclWakeHold; }
++    void setWCLWakeHold(bool active) { wclWakeHold = active; }
++    void clearWCLWakeHold() { wclWakeHold = false; }
++    void recordWCLTrace(const char *event, long value = -1);
++    void resetWCLTrace();
++#endif
+     void unregistPM();
+     bool initPCIPowerManagment(IOPCIDevice *provider);
+ 
+@@ -259,6 +266,11 @@
+     UInt8 pmPCICapPtr;
+     bool magicPacketEnabled;
+     bool magicPacketSupported;
++#ifdef AIRPORT_WCL
++    bool wclWakeHold = false;
++    char wclTraceBuf[512];
++    uint32_t wclTraceLen = 0;
++#endif
+     
+     //AWDL
+     uint8_t *syncFrameTemplate;
+diff --git a/AirportItlwm/WCL/WCL.cpp b/AirportItlwm/WCL/WCL.cpp
+--- a/AirportItlwm/WCL/WCL.cpp
++++ b/AirportItlwm/WCL/WCL.cpp
+@@ -241,23 +241,41 @@
+     if (!AirportWCL::decodeScan(request, 0x1550, scan))
+         return kIOReturnBadArgument;
+     ieee80211com *ic = fHalService->get80211Controller();
++    const bool hold = instance && instance->isWCLWakeHold();
++    const bool mac_reconfig = ic->ic_wcl_mac_reconfig;
++    const bool up = (ic->ic_if.if_flags & IFF_UP) != 0;
++    const bool running = (ic->ic_if.if_flags & IFF_RUNNING) != 0;
+     /*
+      * The firmware restarts after wake and again to apply a private MAC
+      * address; the system's first auto-join scans arrive during that and
+-     * would fail, so its next try comes ~18 s later. Hold the request and
+-     * start it when the driver is ready (resumeWCLScan).
++     * would fail, so its next try comes ~18 s later. Hold one request until
++     * the driver is ready (resumeWCLScan). Do not defer forever on S_INIT:
++     * once the firmware is ready and the interface is running, a scan from
++     * S_INIT can start directly.
+      */
+-    if ((ic->ic_if.if_flags & IFF_UP) && !scanPending && !joinPending &&
+-        (ic->ic_wcl_mac_reconfig || !(ic->ic_if.if_flags & IFF_RUNNING) ||
+-         ic->ic_state == IEEE80211_S_INIT)) {
+-        deferredScan = scan;
+-        scanDeferred = scanPending = true;
+-        scanCompleted = scanSkipCompletion = false;
+-        scanSource->setTimeoutMS(20000);
+-        clearWCLScanResults();
+-        return kIOReturnSuccess;
++    if (hold || mac_reconfig || (up && !running)) {
++        if (!scanPending && !joinPending) {
++            deferredScan = scan;
++            scanDeferred = scanPending = true;
++            scanCompleted = scanSkipCompletion = false;
++            scanSource->setTimeoutMS(20000);
++            clearWCLScanResults();
++            if (instance)
++                instance->recordWCLTrace("scanHold", hold ? 1 : 0);
++            return kIOReturnSuccess;
++        }
++        if (instance)
++            instance->recordWCLTrace("scanBusy", hold ? 1 : 0);
++        return kIOReturnBusy;
+     }
++    if (!up) {
++        if (instance)
++            instance->recordWCLTrace("scanDown");
++        return kIOReturnNotReady;
++    }
+     IOReturn ret = startWCLScan(scan);
++    if (instance)
++        instance->recordWCLTrace("scanStart", long(ret));
+     if (ret == kIOReturnSuccess) {
+         deferredScan = scan;
+         clearWCLScanResults();
+@@ -334,12 +352,16 @@
+     if (!scanDeferred || wclStopping)
+         return;
+     if (joinPending) {
++        if (instance)
++            instance->recordWCLTrace("resumeScanJoin");
+         finishWCLScan(kIOReturnAborted);
+         return;
+     }
+     AirportWCL::ScanRequest scan = deferredScan;
+     scanDeferred = scanPending = false;
+     IOReturn ret = startWCLScan(scan);
++    if (instance)
++        instance->recordWCLTrace("resumeScan", long(ret));
+     if (ret != kIOReturnSuccess) {
+         scanPending = true;
+         finishWCLScan(ret);
+@@ -536,16 +558,18 @@
+     // Applying a private MAC restarts firmware asynchronously. WCL can issue
+     // the association before that restart has completed; keep one request
+     // until the HAL reports READY rather than making the user retry it.
+-    // Also while the firmware loads after wake: the driver is reported
+-    // available at firmware start (IEEE80211_EVT_DRIVER_RESET_BEGIN).
+-    if (supported && !joinPending && (ic->ic_if.if_flags & IFF_UP) &&
+-        (ic->ic_wcl_mac_reconfig || !(ic->ic_if.if_flags & IFF_RUNNING) ||
+-         ic->ic_state == IEEE80211_S_INIT)) {
++    // Also hold joins while the firmware loads after wake.
++    const bool hold = instance && instance->isWCLWakeHold();
++    const bool up = (ic->ic_if.if_flags & IFF_UP) != 0;
++    if (supported && !joinPending &&
++        (hold || ic->ic_wcl_mac_reconfig || (up && !(ic->ic_if.if_flags & IFF_RUNNING)))) {
+         deferredJoin = join;
+         memcpy(joinBSSID, join.bssid, sizeof(joinBSSID));
+         explicit_bzero(&join, sizeof(join));
+         joinDeferred = joinPending = true;
+         joinTimer->setTimeoutMS(30000);
++        if (instance)
++            instance->recordWCLTrace("joinHold", hold ? 1 : 0);
+         return kIOReturnSuccess;
+     }
+     if (!supported || !(ic->ic_if.if_flags & IFF_RUNNING) || joinPending || scanPending) {
+@@ -825,6 +849,17 @@
+     if (up && joinPending && firstBeaconNotified)
+         finishWCLJoin(0, 0, kIOReturnSuccess);
+     updateWCLLinkQuality(true);
++}
++
++void AirportItlwmSkywalkInterface::postWCLDriverAvailable(bool available)
++{
++    if (wclStopping || !instance)
++        return;
++    AirportWCL::DriverAvailability event = {};
++    event.version = 3;
++    event.available = available ? 1 : 0;
++    event.reason = available ? 0xe0821803 : 0xe0821804;
++    instance->postMessage(this, AirportWCL::DriverAvailable, &event, sizeof(event), true);
+ }
+ 
+ void AirportItlwmSkywalkInterface::handleWCLEvent(int code, void *data)
+@@ -848,23 +883,24 @@
+             portAuthorized = false;
+             updateWCLLinkQuality(true);
+             if (ic->ic_wcl_mac_reconfig) {
++                if (instance)
++                    instance->recordWCLTrace("resetMac");
+                 break;
+             }
++            if (instance) {
++                instance->setWCLWakeHold(true);
++                instance->recordWCLTrace("resetBegin");
++            }
+             uint32_t reset = 0; // Native resetInterfacesBegin.
+             instance->postMessage(this, AirportWCL::ResetInterface, &reset, sizeof(reset), true);
+             /*
+              * The system marks the driver unavailable at sleep and refuses
+-             * scans itself until we say otherwise, which we used to do only
+-             * when the firmware was ready (~0.2 s after wake). Say it now:
+-             * scans that arrive while the firmware loads reach beginWCLScan(),
+-             * which holds them until DRIVER_READY. A failed start still ends
+-             * with DRIVER_STOPPED (unavailable).
++             * scans itself until we say otherwise. Report available at
++             * firmware start so scans reach beginWCLScan() and wait there
++             * until DRIVER_READY. Keep the wake hold set across this event;
++             * a failed start still ends with DRIVER_STOPPED (unavailable).
+              */
+-            AirportWCL::DriverAvailability event = {};
+-            event.version = 3;
+-            event.available = 1;
+-            event.reason = 0xe0821803;
+-            instance->postMessage(this, AirportWCL::DriverAvailable, &event, sizeof(event), true);
++            postWCLDriverAvailable(true);
+             break;
+         }
+         case IEEE80211_EVT_DRIVER_READY:
+@@ -889,21 +925,25 @@
+             // adapter reset. Replaying firmware-load events here rotates the
+             // scan MAC again and recursively restarts the card.
+             if (AirportWCL::consumeMacReconfiguration(ic->ic_wcl_mac_reconfig, ready)) {
++                if (instance) {
++                    instance->clearWCLWakeHold();
++                    instance->recordWCLTrace(ready ? "macReady" : "macStopped");
++                }
+                 if (ready) {
+                     resumeWCLJoin();
+                     resumeWCLScan();
+                 }
+                 break;
+             }
++            if (instance) {
++                instance->clearWCLWakeHold();
++                instance->recordWCLTrace(ready ? "ready" : "stopped");
++            }
+             if (ready) {
+                 uint32_t reset = 1; // Native resetInterfacesComplete, only after HAL success.
+                 instance->postMessage(this, AirportWCL::ResetInterface, &reset, sizeof(reset), true);
+             }
+-            AirportWCL::DriverAvailability event = {};
+-            event.version = 3;
+-            event.available = ready;
+-            event.reason = ready ? 0xe0821803 : 0xe0821804;
+-            instance->postMessage(this, AirportWCL::DriverAvailable, &event, sizeof(event), true);
++            postWCLDriverAvailable(ready);
+             if (ready) {
+                 resumeWCLJoin();
+                 resumeWCLScan();

@@ -1,6 +1,5 @@
 #!/usr/bin/env python3
-"""Read-only check for the Lenovo 82NC Deep Idle / battery-full sleep fix."""
-import os
+"""Read-only check for the Lenovo 82NC Deep Idle / input-wake configuration."""
 import re
 import subprocess
 import sys
@@ -8,6 +7,14 @@ from datetime import datetime
 from pathlib import Path
 
 REPORT_TERMS = ("gpuRestart", "userspace_watchdog_timeout", "panic")
+REQUIRED_ARGS = (
+    "-s0ixwifipm",
+    "-s0ixtpmidle",
+    "-s0ixacnortc",
+    "-s0ixlpssd3",
+    "-s0ixpwrbtnwake",
+    "-s0ixd3",
+)
 
 
 def read(*args):
@@ -37,6 +44,8 @@ def main():
     full_state = prop(s0ix, "Battery full state")
     sleep_count = number(s0ix, "Sleep count")
     gpu_reset = prop(s0ix, "GPU reset")
+    lpss = prop(s0ix, "LPSS PCI power state")
+    power_button = prop(s0ix, "Power button")
     external = prop(battery, "ExternalConnected")
     charging = prop(battery, "IsCharging")
     fully_charged = prop(battery, "FullyCharged")
@@ -44,15 +53,29 @@ def main():
     maximum = number(battery, "MaxCapacity")
 
     checks = {
-        "boot-arg -s0ixacnortc": "-s0ixacnortc" in args,
-        "S0ixStandby AC RTC wake block armed": bool(rtc_block and rtc_block.startswith(("armed", "on"))),
-        "S0ixStandby Battery full state ok": bool(full_state and full_state.startswith("ok")),
+        f"boot-arg {arg}": arg in args for arg in REQUIRED_ARGS
     }
+    checks["S0ixStandby AC RTC wake block armed"] = bool(
+        rtc_block and rtc_block.startswith(("armed", "on"))
+    )
+    near_full = bool(
+        external == "Yes" and current is not None and maximum and current * 100 >= maximum * 97
+    )
+    if near_full:
+        checks["S0ixStandby battery full state ok near full"] = bool(
+            full_state and full_state.startswith("ok")
+        )
+    else:
+        print("[skip] Battery is not within 3% of full on AC; battery-full state check skipped")
 
-    if external == "Yes" and current is not None and maximum and current * 100 >= maximum * 97:
+    checks["LPSS PCI D3 path recorded"] = bool(
+        lpss and "00:15.0" in lpss and "00:15.1" in lpss and "00:15.3" in lpss and "D3" in lpss
+    )
+    checks["Power button wake path exposed"] = bool(power_button)
+
+    if near_full:
         checks["AC near 100% reports FullyCharged=Yes"] = fully_charged == "Yes"
     else:
-        checks["AC near 100% reports FullyCharged=Yes"] = True
         print("[skip] Battery is not within 3% of full on AC")
 
     boot = re.search(r"sec = ([0-9]+)", read("/usr/sbin/sysctl", "-n", "kern.boottime"))
@@ -71,12 +94,12 @@ def main():
     checks["no GPU Restart / WindowServer watchdog / panic since boot"] = not reports
 
     print("Lenovo 82NC sleep-fix check, boot", boot_human)
-    print("boot-args:", " ".join(args))
+    print("S0ixStandby Sleep count:", sleep_count, "GPU reset:", gpu_reset)
     print("AC RTC wake block:", rtc_block)
-    print("Battery full state:", full_state)
     print("Battery:", f"{current}/{maximum}", "FullyCharged=" + str(fully_charged),
           "IsCharging=" + str(charging))
-    print("S0ixStandby Sleep count:", sleep_count, "GPU reset:", gpu_reset)
+    print("LPSS PCI power state:", lpss)
+    print("Power button:", power_button)
 
     power = read("/usr/bin/pmset", "-g", "log")
     events = []

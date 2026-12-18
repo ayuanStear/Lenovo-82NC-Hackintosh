@@ -1,0 +1,2 @@
+# Generated unified diffs preserve upstream CRLF and leading context whitespace byte-for-byte.
+patches/*.patch -whitespace

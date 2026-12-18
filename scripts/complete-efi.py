@@ -112,7 +112,8 @@ def complete(cache):
             unpack(archive, install, target)
             destinations.extend(install)
 
-        for line in (ROOT / "active-files.sha256").read_text().splitlines():
+        active_lines = (ROOT / "active-files.sha256").read_text().splitlines()
+        for line in active_lines:
             checksum, relative = line.split(maxsplit=1)
             candidate = target / relative
             verified = candidate if candidate.is_file() else efi / relative
@@ -136,7 +137,7 @@ def complete(cache):
             if not destination.exists():
                 destination.parent.mkdir(parents=True, exist_ok=True)
                 (target / relative).rename(destination)
-    print("EFI assembled. The 37 recorded active-file SHA-256 values match.")
+    print(f"EFI assembled. The {len(active_lines)} recorded active-file SHA-256 values match.")
 
 
 def main():

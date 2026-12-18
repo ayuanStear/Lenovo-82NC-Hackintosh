@@ -2,7 +2,7 @@
 
 [简体中文](#简体中文) · [English](#english)
 
-- 记录日期：2026-12-16
+- 记录日期：2026-12-18
 - 目标系统：macOS Sequoia 15.8.3（24H241）
 - OpenCore：1.0.8（当前核心为 DEBUG 构建）
 - SMBIOS：`MacBookPro16,2`
@@ -11,9 +11,11 @@
 
 ### 实机与公开模板
 
-2026 年 12 月 16 日，联想 82NC 在原机 EFI 上加载了 `WhateverXe-0.9.0-82NC-LegacyEDP-1216.kext`。AUO 内屏一次训练成功，以 2880 × 1800、90 Hz 启动。同日修复 AC 满电附近周期性 DarkWake 后，两轮 Deep Idle 睡眠唤醒（207 秒、412 秒）均无自动 DarkWake、无新增 GPU Restart；详见 [0.9.0 内屏兼容说明](whateverxe-0.9.0-edp.md) 与 [Deep Idle 睡醒修复](s0ix-sleep-wake-fix.md)。独立熄屏恢复、过夜和长期稳定性仍需复测。
+2026 年 12 月 18 日，联想 82NC 在原机 EFI 上加载了 `WhateverXe-0.9.0-82NC-XeGuC-20261218.kext`、`XeGuC.kext 0.2.0` 和 `XeGuCFirmware.kext 0.1.0`，使用 GuC 70.49.5 + Scheduler 3。重启后的首个观察窗口内未出现 GPU hang、GPURestart、Metal 00000813 或 WindowServer watchdog；详见 [XeGuC Scheduler 3 修复](xeguc-scheduler3-gpu-fix.md)。
 
-下面列出实机配置引用的文件。公开 [EFI 种子](../EFI/) 只含部分文件，另有 1 个 SSDT、9 个顶层 kext 和 OpenCanopy 资源需要用 [补全脚本](../scripts/complete-efi.py) 获取。使用前填写自己的 SMBIOS 信息，在备用 U 盘测试。原机的私有备份和历史驱动未随种子分发。
+同一套 EFI 还保留了此前验证/配置的 82NC eDP 兼容、Panel WakePLL、InputWake、RenderWait、CSB12、POSH 修复、BATFULL RTC DarkWake 阻断、SSDT-LIDWAKE、S0ixStandby 0.10.6 LPSS D3、电源键参数和 AirportItlwm wakefix v2。相关记录：[eDP](whateverxe-0.9.0-edp.md)、[Deep Idle](s0ix-sleep-wake-fix.md)、[输入/电源/LPSS 唤醒](s0ix-input-wake-fixes.md)、[Wi-Fi wakefix v2](wifi-wakefix-v2.md)。
+
+公开 [EFI 种子](../EFI/) 只含部分文件；补全脚本会按 [UPSTREAM.tsv](../UPSTREAM.tsv) 下载 XeGuC 0.2.0、PC711Probe、Intel Bluetooth、BlueToolFixup、ECEnabler、VoodooPS2、VoodooI2C、Dortania `SSDT-PLUG-DRTNIA.aml` 和 OpenCanopy Resources。使用前填写自己的 SMBIOS 信息，并在备用 U 盘测试。
 
 ### 实机目录概览
 
@@ -22,22 +24,22 @@ EFI/
 ├── BOOT/
 │   └── BOOTx64.efi
 └── OC/
-    ├── ACPI/                 9 个启用的 SSDT
-    ├── Backups/              旧驱动、旧 config、未使用实验文件
+    ├── ACPI/                 10 个启用的 SSDT
+    ├── Backups/              旧驱动、旧 config、未使用实验文件（不随种子发布）
     ├── Drivers/              3 个 OpenCore 驱动
-    ├── Kexts/                24 个被 config 引用的 kext bundle
-    ├── Resources/            OpenCanopy 主题资源
+    ├── Kexts/                26 个被 config 引用的顶层 kext bundle
+    ├── Resources/            OpenCanopy 主题资源（由补全脚本取得）
     ├── OpenCore.efi
     └── config.plist
 ```
 
-当前 `Kexts` 还保留 4 个未被配置引用的 WhateverXe 目录，用于版本对照和本机回滚。只启用上面列出的 0.9.0 兼容版。
+`Kernel → Add` 共 31 项：启用 27 项（22 个顶层 kext + 5 个内嵌插件），禁用 4 个 fallback。`AMFIAnchorInjector.kext` 为 codeless kext，没有可执行文件，因此 `active-files.sha256` 记录 26 个 kext 可执行文件。
 
 ### ACPI
 
 | AML | 状态 | 用途 |
 | --- | --- | --- |
-| `SSDT-PLUG-DRTNIA.aml` | 启用 | Intel XCPM 插件 |
+| `SSDT-PLUG-DRTNIA.aml` | 启用 | Intel XCPM 插件（由补全脚本取得） |
 | `SSDT-EC-USBX-LAPTOP.aml` | 启用 | EC 条件设备与 USB 供电属性 |
 | `SSDT-RHUB-82NC.aml` | 启用 | PCH xHCI 原生 USB 端口枚举 |
 | `SSDT-RTC-82NC.aml` | 启用 | Darwin 下选择 legacy RTC |
@@ -45,12 +47,10 @@ EFI/
 | `SSDT-TPD0-82NC.aml` | 启用 | ELAN I²C HID 触控板，轮询模式释放 I²C1 PCI 中断 |
 | `SSDT-PEPD-82NC.aml` | 启用 | Darwin 下暴露原生低功耗 ACPI 设备 |
 | `SSDT-DEEPIDLE.aml` | 启用 | S0ixStandby Deep Idle 支持 |
-| `SSDT-BATFULL-82NC.aml` | 启用 | BAT1 满电状态包装；配合 `-s0ixacnortc` 阻断 AC 周期性 DarkWake |
+| `SSDT-BATFULL-82NC.aml` | 启用 | BAT1 满电状态包装；配合 `-s0ixacnortc` |
+| `SSDT-LIDWAKE.aml` | 启用 | `\_SB.PC00.LPCB.H_EC.LID0` 的 `_PRW → EC GPE 0x6e`；仅在 Darwin 生效 |
 
-移入备份的 ACPI：
-
-- `SSDT-PNLF.aml`
-- `SSDT-TPD0-82NC-GPIO.aml`
+`SSDT-LIDWAKE.aml` 的副作用是 EC 事件也可能唤醒机器，详见 [输入/电源/LPSS 唤醒记录](s0ix-input-wake-fixes.md)。
 
 ### OpenCore 驱动
 
@@ -62,37 +62,30 @@ EFI/
 
 ### 启用的 kext
 
-`Kernel → Add` 共 29 项。启用的 25 项包括 20 个顶层 kext 和 5 个内嵌插件，其余 4 项为禁用的备用驱动。
-
 | Kext | 版本 | 用途与状态 |
 | --- | --- | --- |
 | Lilu | 1.7.2 | 内核补丁框架 |
-| AMFIAnchor | 0.1.2 | 图形栈签名锚点 |
-| AMFIAnchorInjector | 1.0.0 | WhateverXe 图形签名 CA |
-| WhateverXe | 0.9.0 · 82NC Legacy eDP | Iris Xe、原生 eDP 速率设置、内屏 PLL、CSB12 和输入唤醒。二进制 SHA-256 `f0789ffa9edb8a2075479367bc79be8a9ee907a33ae96cace51078a131bb4506` |
-| PC711Probe | 1.8.1 | SK hynix PC711 NVMe 匹配 |
-| VirtualSMC | 1.3.8 | SMC 模拟 |
-| SMCBatteryManager | 1.3.8 | 电池状态 |
+| AMFIAnchor / AMFIAnchorInjector | 0.1.2 / 1.0.0 | WhateverXe Graphics 的签名锚点与 codeless provider |
+| WhateverXe | 0.9.0 · 82NC XeGuC | Iris Xe、XeGuC Scheduler 3 支持、原生 eDP、WakePLL、InputWake、RenderWait、CSB12、POSH 修复。二进制 SHA-256 `8c1d72756c1771b48691822eb7ad311b9279ef4d55aa826f3f7541116e029557` |
+| XeGuC | 0.2.0 | GuC 70 驱动层、Scheduler 3、SLPC、Context/Engine Reset、睡眠恢复。二进制 SHA-256 `8ed854d2c1164eb2147223adf08ed7c4e41008f6be55b817c5d352761c840636` |
+| XeGuCFirmware | 0.1.0 | Intel `tgl_guc_70.bin` 70.49.5。二进制 SHA-256 `81bdc2b493d7537d713d8cc5c5b64c61090f5f91b7ca64b6901f3e742b496ac5` |
+| PC711Probe | 1.8.1 | SK hynix PC711 NVMe 匹配（补全脚本取得） |
+| VirtualSMC / SMCBatteryManager | 1.3.8 | SMC 模拟与电池状态 |
 | CpuTscSync | 1.1.2 | CPU TSC 同步 |
-| VoodooPS2Controller | 2.3.7 | PS/2 控制器、键盘、鼠标 |
-| AirportItlwm | 2.4.0 PR #44 `59cec91` | AX201 Wi-Fi，固件 `77.563a6e92.0`；二进制 SHA-256 `bc35eda5579e83b087285a2e5a1c2b77839f9ce92e3c98f940d4aff259d3d80c` |
+| VoodooPS2Controller / Keyboard / Mouse | 2.3.7 | PS/2 输入链（补全脚本取得） |
+| AirportItlwm | 2.4.0 PR #44 `59cec91` + wakefix v2 | AX201 Wi-Fi，固件 API 77；二进制 SHA-256 `b64a133a8934cde976e5a403fea33f3d367513b946d494913ecc6fdbd6fc39de`；见 [wakefix v2](wifi-wakefix-v2.md) |
 | BrightnessKeys | 1.0.3 | 亮度键处理 |
 | AppleALC | 1.9.8 | Realtek ALC287 音频 |
 | TGLDmic | 0.5.0 | Tiger Lake 数字麦克风 |
-| VoodooI2C | 2.9.1（Dortania `927797d` 构建） | Tiger Lake-LP I²C 控制器 |
-| VoodooGPIO | 1.1 | GPIO 支持 |
-| VoodooI2CServices | 1.0 | I²C 服务 |
-| VoodooInput | 1.1.7 | 多点触控输入 |
+| VoodooI2C 系列（Services / GPIO / VoodooI2C / Input） | 2.9.1 / 1.1 / 2.9.1 / 1.1.7 | Tiger Lake-LP I²C 与多点触控；使用 Dortania `927797d` 构建，未使用本地 WakeReset 实验版 |
 | VoodooI2CHID | 1.0 | ELAN PNP0C50 触控板 |
-| ECEnabler | 1.0.6 | EC 电池字段读取 |
-| IntelBluetoothFirmware | 2.4.0 | AX201 蓝牙固件 |
-| IntelBTPatcher | 2.4.0 | Intel 蓝牙兼容补丁 |
-| BlueToolFixup | 2.7.2 | Sequoia 蓝牙兼容 |
-| S0ixStandby | 0.5.20 + 本机 D0 补丁 | Deep Idle 后恢复 CNVi PCI 状态 |
+| ECEnabler | 1.0.6 | EC 电池字段读取（补全脚本取得） |
+| IntelBluetoothFirmware / IntelBTPatcher / BlueToolFixup | 2.4.0 / 2.4.0 / 2.7.2 | AX201 蓝牙组件 |
+| S0ixStandby | 0.10.6 + 本机 Wi-Fi D0 patch | Deep Idle、LPSS D3、TPM/PCA D3、电源键/Wi-Fi D0 唤醒。二进制 SHA-256 `d1fdc42a699e88c3c56a8f4190d61b77dd88bd8fcec3eb8e71c9cb16bd0ed753` |
 
 ### 禁用的 fallback kext
 
-以下条目保留在 config 中但 `Enabled=false`，当前不会加载：
+以下条目保留在 config 中但 `Enabled=false`：
 
 | Kext | 版本 | 用途 |
 | --- | --- | --- |
@@ -101,18 +94,18 @@ EFI/
 | USBToolBox | 1.2.0 | USB 枚举 fallback |
 | UTBDefault | 1.0 | 安装阶段 USB controller matching |
 
-发布种子不保证包含这些禁用文件；启用前必须自行补齐并重新验证。
-
 ### 本地补丁
 
 | 补丁 | 作用 |
 | --- | --- |
-| [`whateverxe-0.9.0-lenovo-82nc.patch`](../patches/whateverxe-0.9.0-lenovo-82nc.patch) | eDP 速率兼容开关、RenderWait、Panel WakePLL、CSB12 增强、InputWake 和 Tiger Lake `Wa_1409804808` |
-| `patches/s0ixstandby-wifi-d0.patch` | Deep Idle 后把 CNVi PCI function 恢复至 D0 |
-| `patches/tgldmic-halsiri.patch` | TGLDmic HAL / Siri 输入修复 |
-| [`SSDT-BATFULL-82NC.dsl`](../acpi/SSDT-BATFULL-82NC.dsl) | 配合 ACPI `_BST → XBST` Patch，修正 82NC 电池满电状态 |
+| [`patches/whateverxe-0.9.0-lenovo-82nc.patch`](../patches/whateverxe-0.9.0-lenovo-82nc.patch) | 以 `6a92835` 为基线的 82NC + G15/XeGuC 支持构建：eDP rate、RenderWait、WakePLL、InputWake、CSB12、POSH repair、XeGuC 调度支持 |
+| [`patches/airportitlwm-wakefix-v2.patch`](../patches/airportitlwm-wakefix-v2.patch) | AirportItlwm PR #44 的 82NC wake hold / reset 顺序 / 早期 `enableAdapter()` 修复 |
+| [`patches/s0ixstandby-wifi-d0.patch`](../patches/s0ixstandby-wifi-d0.patch) | S0ixStandby 0.10.6 的 Wi-Fi 配置头保存与 wake D0 恢复 |
+| [`patches/tgldmic-halsiri.patch`](../patches/tgldmic-halsiri.patch) | TGLDmic HAL / Siri 输入修复 |
+| [`SSDT-BATFULL-82NC.dsl`](../acpi/SSDT-BATFULL-82NC.dsl) | BAT1 满电包装，配对 `_BST → XBST` ACPI patch |
+| [`SSDT-LIDWAKE.dsl`](../acpi/SSDT-LIDWAKE.dsl) | LID0 `_PRW → EC GPE 0x6e` |
 
-AirportItlwm PR #44 来自 GitHub Actions。`UPSTREAM.tsv` 与 `active-files.sha256` 记录其来源和哈希。
+XeGuC 0.2.0 直接使用上游 release ZIP，由 [UPSTREAM.tsv](../UPSTREAM.tsv) 固定 SHA-256；AirportItlwm wakefix v2 与 S0ixStandby 0.10.6 的二进制随 EFI 种子分发，补丁用于从源码重建。
 
 ### config 关键配置
 
@@ -125,43 +118,38 @@ PickerMode: External
 PickerTimeout: 10s
 ```
 
-以下是 12 月 16 日的启动参数。自定义驱动通过 `-wex-tgl-edp-legacy` 恢复原生速率设置，保留 `-nopsr`。本次未启用深睡快照参数 `-wex-tgl-s0-csb-resync`。
+当前完整 boot-args：
 
 ```text
-ps2kbdonly=1 -allow3d -disablegfxfirmware -igfxdvmt -tgldmic
--nodisplaysleepDC6 -noDC9 dc6config=0 -s0ixwifipm -s0ixacnortc
--wex-tgl-panel-wake-pll -wex-inputwake -wex-tgl-render-wait-wa
--nopsr -wex-tgl-edp-legacy
+ps2kbdonly=1 -allow3d -igfxdvmt -tgldmic -nodisplaysleepDC6 -noDC9 dc6config=0 -s0ixwifipm -s0ixtpmidle -s0ixacnortc -wex-tgl-panel-wake-pll -wex-inputwake -wex-tgl-render-wait-wa -nopsr -wex-tgl-edp-legacy -s0ixlpssd3 -wex-tgl-no-posh -s0ixpwrbtnwake -s0ixd3 -wex-g15-kbdwake-off -xeguc-modo3 -xeguc-nogucrc -xeguc-prio
 ```
 
-配置还会设置以下 NVRAM 值。
+当前 `Kernel → Add` 顺序：
+
+```text
+Lilu → AMFIAnchor → AMFIAnchorInjector → WhateverXe → XeGuC → XeGuCFirmware → PC711Probe → ...
+```
+
+模板还设置：
 
 - `bluetoothExternalDongleFailed = 00`
-- `bluetoothInternalControllerInfo = 16 bytes zero`
+- `bluetoothInternalControllerInfo = 16 zero bytes`
 - `prev-lang:kbd = en-US:0`
 - `run-efi-updater = No`
+- `MLB`、`SystemSerialNumber`、`SystemUUID` 为空，`ROM` 为 6 个零字节占位
 
-公开模板将 `MLB`、`SystemSerialNumber`、`SystemUUID` 留空，`ROM` 以 6 个零字节占位。
+### 完整性与校验
 
-### 哈希与完整性
-
-- 补全前，在仓库根目录用 `shasum -a 256 -c SHA256SUMS.txt` 校验清单内的分发文件。
-- 补全后，在 `EFI/OC` 中用 `shasum -a 256 -c ../../active-files.sha256` 核对 37 项，包括 9 个 AML、24 个 kext 可执行文件、OpenCore 核心与 3 个驱动。这些哈希与 12 月 16 日的实机文件一致。个人配置、Resources 和 `BOOTx64.efi` 不在这 37 项中。
-- `AirportItlwm` 外层 Actions ZIP：`62f0c2889466d6c9176e559adb7eaafff1437144b769e23cc98aa78eb7adb30a`
-- `AirportItlwm` Mach-O：`bc35eda5579e83b087285a2e5a1c2b77839f9ce92e3c98f940d4aff259d3d80c`
+- 组装前：`shasum -a 256 -c SHA256SUMS.txt`
+- 组装后：在 `EFI/OC` 下执行 `shasum -a 256 -c ../../active-files.sha256`
+- `active-files.sha256` 共 40 项：10 个 AML、26 个 kext 可执行文件、`OpenCore.efi` 与 3 个驱动；不包含个人 `config.plist`、Resources 和 `BOOTx64.efi`
+- `plutil -lint EFI/OC/config.plist`
+- OpenCore 1.0.8 `ocvalidate EFI/OC/config.plist`
+- XeGuC 0.2.0 额外由 `scripts/check-xeguc.py` 检查已加载版本、调度器、CAT/reset 计数与启动日志
 
 ### 清理记录
 
-2026 年 12 月 1 日，原机将当时 42 个 kext 目录中的 18 个未引用项和 2 个 AML 移入 `Backups/Unused-20261201`。其中包括以下文件。
-
-- 2 套 VoodooI2C WakeReset 实验构建
-- 1 套 VoodooI2CHID WakeDiag 构建
-- 15 套 WhateverXe 历史/实验构建
-- 2 个未引用 ACPI 文件
-
-旧 AirportItlwm `7204c69` 驱动保留在：
-
-`EFI/OC/Backups/AirportItlwm.kext.7204c69-old`
+2026-12-01 曾把 18 个未引用 kext 目录和 2 个未使用 AML 移入原机 `Backups/`；公开种子不包含这些私有备份。2026-12-16 之后原机 EFI 还保留多个历史 WhateverXe 构建用于回滚，但模板只启用当前 0.9.0 XeGuC 构建。
 
 ---
 
@@ -169,9 +157,11 @@ ps2kbdonly=1 -allow3d -disablegfxfirmware -igfxdvmt -tgldmic
 
 ### Tested machine and public seed
 
-On 2026-12-16 the reference Lenovo 82NC booted with `WhateverXe-0.9.0-82NC-LegacyEDP-1216.kext`. The internal AUO panel trained on the first attempt and came online at 2880 × 1800 and 90 Hz. After the same-day fix for periodic AC-DarkWakes near full charge, two Deep Idle sleep/wake cycles (207 s and 412 s) produced zero automatic DarkWakes and no new GPU Restarts. See the [0.9.0 eDP compatibility notes](whateverxe-0.9.0-edp.md) and [Deep Idle sleep/wake fix](s0ix-sleep-wake-fix.md#english). Display-only wake, overnight and long-term stability still need testing.
+On December 18, 2026 the reference Lenovo 82NC loaded `WhateverXe-0.9.0-82NC-XeGuC-20261218.kext`, `XeGuC.kext 0.2.0` and `XeGuCFirmware.kext 0.1.0` with GuC 70.49.5 and Scheduler 3. In the first observation window after reboot there were no GPU hangs, GPURestarts, Metal 00000813 aborts or WindowServer watchdog timeouts; see [XeGuC Scheduler 3 notes](xeguc-scheduler3-gpu-fix.md).
 
-The layout below describes the reference machine. Run the [completion script](../scripts/complete-efi.py) to add one SSDT, nine top-level kexts and OpenCanopy resources to the [public EFI seed](../EFI/). Supply your own SMBIOS values and test the result on a spare USB drive. The seed excludes private backups and older driver copies.
+The same EFI keeps the earlier 82NC eDP compatibility, Panel WakePLL, InputWake, RenderWait, CSB12, POSH repair, BATFULL RTC DarkWake block, SSDT-LIDWAKE, S0ixStandby 0.10.6 LPSS D3, power-button argument and AirportItlwm wakefix v2. See [eDP](whateverxe-0.9.0-edp.md), [Deep Idle](s0ix-sleep-wake-fix.md), [input/power/LPSS wake](s0ix-input-wake-fixes.md) and [Wi-Fi wakefix v2](wifi-wakefix-v2.md).
+
+The public [EFI seed](../EFI/) contains only part of the tree. `scripts/complete-efi.py` obtains XeGuC 0.2.0, PC711Probe, Intel Bluetooth, BlueToolFixup, ECEnabler, VoodooPS2, VoodooI2C, Dortania `SSDT-PLUG-DRTNIA.aml` and OpenCanopy Resources through [UPSTREAM.tsv](../UPSTREAM.tsv). Generate your own SMBIOS and test from a spare USB drive.
 
 ### Reference EFI layout
 
@@ -180,32 +170,33 @@ EFI/
 ├── BOOT/
 │   └── BOOTx64.efi
 └── OC/
-    ├── ACPI/                 9 enabled SSDTs
-    ├── Backups/              old drivers, configs and unused experiments
+    ├── ACPI/                 10 enabled SSDTs
+    ├── Backups/              private local backups, not shipped
     ├── Drivers/              3 OpenCore drivers
-    ├── Kexts/                24 config-referenced kext bundles
-    ├── Resources/            OpenCanopy resources
+    ├── Kexts/                26 referenced top-level kext bundles
+    ├── Resources/            OpenCanopy resources (fetched by script)
     ├── OpenCore.efi
     └── config.plist
 ```
 
-The local `Kexts` directory also contains four unreferenced WhateverXe directories for comparison and recovery. Only the 0.9.0 compatibility build is enabled.
+`Kernel → Add` has 31 entries: 27 enabled (22 top-level kexts + 5 child plugins) and 4 disabled fallbacks. `AMFIAnchorInjector.kext` is codeless and has no executable, so `active-files.sha256` covers 26 kext executables.
 
 ### ACPI
 
 | AML | State | Purpose |
 | --- | --- | --- |
-| `SSDT-PLUG-DRTNIA.aml` | Enabled | Intel XCPM plugin |
-| `SSDT-EC-USBX-LAPTOP.aml` | Enabled | EC device and USB power properties |
-| `SSDT-RHUB-82NC.aml` | Enabled | PCH xHCI native USB enumeration |
-| `SSDT-RTC-82NC.aml` | Enabled | Select legacy RTC for Darwin |
-| `SSDT-PNLF-82NC.aml` | Enabled | Internal backlight device on `PC00.GFX0`, UID 19 |
-| `SSDT-TPD0-82NC.aml` | Enabled | ELAN I²C HID touchpad polling path |
-| `SSDT-PEPD-82NC.aml` | Enabled | Native low-power ACPI device on Darwin |
+| `SSDT-PLUG-DRTNIA.aml` | Enabled | Intel XCPM plugin (fetched by script) |
+| `SSDT-EC-USBX-LAPTOP.aml` | Enabled | EC conditional device and USB power properties |
+| `SSDT-RHUB-82NC.aml` | Enabled | Native PCH xHCI port enumeration |
+| `SSDT-RTC-82NC.aml` | Enabled | Legacy RTC under Darwin |
+| `SSDT-PNLF-82NC.aml` | Enabled | Internal backlight `PC00.GFX0`, UID 19 |
+| `SSDT-TPD0-82NC.aml` | Enabled | ELAN I²C HID touchpad, polling mode on I²C1 |
+| `SSDT-PEPD-82NC.aml` | Enabled | Native low-power ACPI devices under Darwin |
 | `SSDT-DEEPIDLE.aml` | Enabled | S0ixStandby Deep Idle support |
-| `SSDT-BATFULL-82NC.aml` | Enabled | BAT1 battery-full wrapper; with `-s0ixacnortc`, blocks periodic AC DarkWakes |
+| `SSDT-BATFULL-82NC.aml` | Enabled | BAT1 full-charge wrapper with `-s0ixacnortc` |
+| `SSDT-LIDWAKE.aml` | Enabled | `\_SB.PC00.LPCB.H_EC.LID0` `_PRW → EC GPE 0x6e`, Darwin only |
 
-Backed-up ACPI files: `SSDT-PNLF.aml`, `SSDT-TPD0-82NC-GPIO.aml`.
+`SSDT-LIDWAKE.aml` allows other EC events to wake the system; see [input/power/LPSS wake notes](s0ix-input-wake-fixes.md).
 
 ### OpenCore drivers
 
@@ -217,33 +208,26 @@ Backed-up ACPI files: `SSDT-PNLF.aml`, `SSDT-TPD0-82NC-GPIO.aml`.
 
 ### Enabled kexts
 
-The 29 `Kernel → Add` entries cover 20 enabled top-level kexts, 5 enabled child plugins and 4 disabled fallback kexts.
-
 | Kext | Version | Purpose / state |
 | --- | --- | --- |
 | Lilu | 1.7.2 | Kernel patching framework |
-| AMFIAnchor | 0.1.2 | Graphics signing anchor |
-| AMFIAnchorInjector | 1.0.0 | WhateverXe graphics signing CA |
-| WhateverXe | 0.9.0 · 82NC Legacy eDP | Iris Xe, native eDP rate programming, panel PLL, CSB12 and input wake. Binary SHA-256 `f0789ffa9edb8a2075479367bc79be8a9ee907a33ae96cace51078a131bb4506` |
-| PC711Probe | 1.8.1 | SK hynix PC711 matching |
-| VirtualSMC | 1.3.8 | SMC emulation |
-| SMCBatteryManager | 1.3.8 | Battery status |
+| AMFIAnchor / AMFIAnchorInjector | 0.1.2 / 1.0.0 | WhateverXe Graphics signing anchor and codeless provider |
+| WhateverXe | 0.9.0 · 82NC XeGuC | Iris Xe, XeGuC Scheduler 3 support, native eDP, WakePLL, InputWake, RenderWait, CSB12, POSH repair. SHA-256 `8c1d72756c1771b48691822eb7ad311b9279ef4d55aa826f3f7541116e029557` |
+| XeGuC | 0.2.0 | GuC 70 layer, Scheduler 3, SLPC, context/engine recovery, sleep recovery. SHA-256 `8ed854d2c1164eb2147223adf08ed7c4e41008f6be55b817c5d352761c840636` |
+| XeGuCFirmware | 0.1.0 | Intel `tgl_guc_70.bin` 70.49.5. SHA-256 `81bdc2b493d7537d713d8cc5c5b64c61090f5f91b7ca64b6901f3e742b496ac5` |
+| PC711Probe | 1.8.1 | SK hynix PC711 matching (fetched by script) |
+| VirtualSMC / SMCBatteryManager | 1.3.8 | SMC emulation and battery status |
 | CpuTscSync | 1.1.2 | CPU TSC synchronization |
-| VoodooPS2Controller | 2.3.7 | PS/2 keyboard and pointing device |
-| AirportItlwm | 2.4.0 PR #44 `59cec91` | AX201 Wi-Fi, firmware `77.563a6e92.0`; Mach-O SHA-256 `bc35eda5579e83b087285a2e5a1c2b77839f9ce92e3c98f940d4aff259d3d80c` |
+| VoodooPS2Controller / Keyboard / Mouse | 2.3.7 | PS/2 input chain (fetched by script) |
+| AirportItlwm | 2.4.0 PR #44 `59cec91` + wakefix v2 | AX201 Wi-Fi, firmware API 77; SHA-256 `b64a133a8934cde976e5a403fea33f3d367513b946d494913ecc6fdbd6fc39de`; see [wakefix v2](wifi-wakefix-v2.md) |
 | BrightnessKeys | 1.0.3 | Brightness keys |
 | AppleALC | 1.9.8 | Realtek ALC287 audio |
 | TGLDmic | 0.5.0 | Tiger Lake digital microphone |
-| VoodooI2C | 2.9.1 (`927797d` build) | Tiger Lake-LP I²C controller |
-| VoodooGPIO | 1.1 | GPIO support |
-| VoodooI2CServices | 1.0 | I²C services |
-| VoodooInput | 1.1.7 | Multitouch input |
+| VoodooI2C family (Services / GPIO / VoodooI2C / Input) | 2.9.1 / 1.1 / 2.9.1 / 1.1.7 | Tiger Lake-LP I²C and multitouch; Dortania `927797d` build, not the local WakeReset experiment |
 | VoodooI2CHID | 1.0 | ELAN PNP0C50 touchpad |
-| ECEnabler | 1.0.6 | EC battery-field access |
-| IntelBluetoothFirmware | 2.4.0 | AX201 Bluetooth firmware |
-| IntelBTPatcher | 2.4.0 | Intel Bluetooth compatibility |
-| BlueToolFixup | 2.7.2 | Sequoia Bluetooth compatibility |
-| S0ixStandby | 0.5.20 + local D0 patch | Restore CNVi PCI state after Deep Idle |
+| ECEnabler | 1.0.6 | EC battery fields (fetched by script) |
+| IntelBluetoothFirmware / IntelBTPatcher / BlueToolFixup | 2.4.0 / 2.4.0 / 2.7.2 | AX201 Bluetooth components |
+| S0ixStandby | 0.10.6 + local Wi-Fi D0 patch | Deep Idle, LPSS/TPM/PCI D3, power-button and Wi-Fi wake. SHA-256 `d1fdc42a699e88c3c56a8f4190d61b77dd88bd8fcec3eb8e71c9cb16bd0ed753` |
 
 ### Disabled fallback kexts
 
@@ -254,18 +238,18 @@ The 29 `Kernel → Add` entries cover 20 enabled top-level kexts, 5 enabled chil
 | USBToolBox | 1.2.0 | USB enumeration fallback |
 | UTBDefault | 1.0 | Installation USB controller matching |
 
-The distribution seed does not guarantee that these disabled binaries are present. Add and validate them before enabling.
-
 ### Local patches
 
 | Patch | Purpose |
 | --- | --- |
-| [`whateverxe-0.9.0-lenovo-82nc.patch`](../patches/whateverxe-0.9.0-lenovo-82nc.patch) | Native eDP rate option, RenderWait, panel WakePLL, CSB12 extensions, InputWake and `Wa_1409804808` |
-| `patches/s0ixstandby-wifi-d0.patch` | Return CNVi to D0 after Deep Idle |
-| `patches/tgldmic-halsiri.patch` | TGLDmic HAL / Siri input fix |
-| [`SSDT-BATFULL-82NC.dsl`](../acpi/SSDT-BATFULL-82NC.dsl) | BAT1 battery-full wrapper paired with the `_BST → XBST` ACPI patch |
+| [`patches/whateverxe-0.9.0-lenovo-82nc.patch`](../patches/whateverxe-0.9.0-lenovo-82nc.patch) | 82NC + G15/XeGuC support on top of `6a92835`: eDP rate, RenderWait, WakePLL, InputWake, CSB12, POSH repair and XeGuC support |
+| [`patches/airportitlwm-wakefix-v2.patch`](../patches/airportitlwm-wakefix-v2.patch) | AirportItlwm PR #44 wake hold, native reset order and early `enableAdapter()` |
+| [`patches/s0ixstandby-wifi-d0.patch`](../patches/s0ixstandby-wifi-d0.patch) | S0ixStandby 0.10.6 Wi-Fi config snapshot and wake D0 restore |
+| [`patches/tgldmic-halsiri.patch`](../patches/tgldmic-halsiri.patch) | TGLDmic HAL / Siri input fix |
+| [`SSDT-BATFULL-82NC.dsl`](../acpi/SSDT-BATFULL-82NC.dsl) | BAT1 full-charge wrapper with `_BST → XBST` ACPI patch |
+| [`SSDT-LIDWAKE.dsl`](../acpi/SSDT-LIDWAKE.dsl) | LID0 `_PRW → EC GPE 0x6e` |
 
-AirportItlwm PR #44 comes from GitHub Actions. `UPSTREAM.tsv` and `active-files.sha256` pin the source and hash.
+XeGuC 0.2.0 is fetched from its upstream release ZIP pinned in [UPSTREAM.tsv](../UPSTREAM.tsv). AirportItlwm wakefix v2 and S0ixStandby 0.10.6 binaries ship in the EFI seed; patches are provided for source rebuilds.
 
 ### Key config values
 
@@ -278,40 +262,35 @@ PickerMode: External
 PickerTimeout: 10s
 ```
 
-The December 16 configuration enables native rate programming through `-wex-tgl-edp-legacy` in the custom build. It keeps `-nopsr` and leaves the optional sleep snapshot path `-wex-tgl-s0-csb-resync` off.
+Current complete boot-args:
 
 ```text
-ps2kbdonly=1 -allow3d -disablegfxfirmware -igfxdvmt -tgldmic
--nodisplaysleepDC6 -noDC9 dc6config=0 -s0ixwifipm -s0ixacnortc
--wex-tgl-panel-wake-pll -wex-inputwake -wex-tgl-render-wait-wa
--nopsr -wex-tgl-edp-legacy
+ps2kbdonly=1 -allow3d -igfxdvmt -tgldmic -nodisplaysleepDC6 -noDC9 dc6config=0 -s0ixwifipm -s0ixtpmidle -s0ixacnortc -wex-tgl-panel-wake-pll -wex-inputwake -wex-tgl-render-wait-wa -nopsr -wex-tgl-edp-legacy -s0ixlpssd3 -wex-tgl-no-posh -s0ixpwrbtnwake -s0ixd3 -wex-g15-kbdwake-off -xeguc-modo3 -xeguc-nogucrc -xeguc-prio
 ```
 
-The template also sets these NVRAM values.
+Current `Kernel → Add` order:
+
+```text
+Lilu → AMFIAnchor → AMFIAnchorInjector → WhateverXe → XeGuC → XeGuCFirmware → PC711Probe → ...
+```
+
+The template also sets:
 
 - `bluetoothExternalDongleFailed = 00`
 - `bluetoothInternalControllerInfo = 16 zero bytes`
 - `prev-lang:kbd = en-US:0`
 - `run-efi-updater = No`
-
-The public template leaves `MLB`, `SystemSerialNumber` and `SystemUUID` empty and uses six zero bytes as the `ROM` placeholder.
+- empty `MLB`, `SystemSerialNumber`, `SystemUUID` and six zero `ROM` bytes
 
 ### Integrity
 
-- Before assembly, run `shasum -a 256 -c SHA256SUMS.txt` in the repository root to check the listed distribution files.
-- After assembly, run `shasum -a 256 -c ../../active-files.sha256` in `EFI/OC`. The manifest covers 9 AML files, 24 kext executables, `OpenCore.efi` and 3 drivers. All 37 matched the reference machine on 2026-12-16. This check excludes your personal config, Resources and `BOOTx64.efi`.
-- AirportItlwm outer Actions ZIP: `62f0c2889466d6c9176e559adb7eaafff1437144b769e23cc98aa78eb7adb30a`
-- AirportItlwm Mach-O: `bc35eda5579e83b087285a2e5a1c2b77839f9ce92e3c98f940d4aff259d3d80c`
+- Before assembly: `shasum -a 256 -c SHA256SUMS.txt`
+- After assembly: run `shasum -a 256 -c ../../active-files.sha256` in `EFI/OC`
+- `active-files.sha256` covers 40 entries: 10 AML files, 26 kext executables, `OpenCore.efi` and 3 drivers; personal `config.plist`, Resources and `BOOTx64.efi` are excluded
+- `plutil -lint EFI/OC/config.plist`
+- OpenCore 1.0.8 `ocvalidate EFI/OC/config.plist`
+- XeGuC 0.2.0 is additionally checked at runtime by `scripts/check-xeguc.py`
 
 ### Cleanup record
 
-On 2026-12-01 the reference machine had 42 kext directories. The following 18 unreferenced kext directories and two AML files were moved to `Backups/Unused-20261201`.
-
-- 2 VoodooI2C WakeReset experimental builds
-- 1 VoodooI2CHID WakeDiag build
-- 15 historical/experimental WhateverXe builds
-- 2 unused ACPI files
-
-The old AirportItlwm `7204c69` driver remains at:
-
-`EFI/OC/Backups/AirportItlwm.kext.7204c69-old`
+On December 1, 2026, 18 unreferenced kext directories and two unused AML files were moved into the reference machine's private `Backups/`; they are not part of the public seed. Several historical WhateverXe builds were kept locally for rollback after December 16, while the template enables only the current 0.9.0 XeGuC build.
