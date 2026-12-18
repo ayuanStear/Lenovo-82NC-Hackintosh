@@ -4,7 +4,7 @@
 
 ## 简体中文
 
-**这台 82NC 需要配套的定制驱动和 `-wex-tgl-edp-legacy`。** 官方 0.9.0 没有这个开关。2026-12-18 起当前 EFI 使用合入 XeGuC/GuC 70 Scheduler 3 支持的 82NC 构建，本页记录的 eDP 选项、标志和内屏结果保持不变；GPU 调度改动见 [XeGuC Scheduler 3 修复](xeguc-scheduler3-gpu-fix.md)。2026 年 12 月 16 日，实机重启后内屏一次训练成功，macOS 报告 2880 × 1800、90 Hz、30 位色和 Metal 2。
+**这台 82NC 需要配套的定制驱动和 `-wex-tgl-edp-legacy`。** 官方 0.9.0 没有这个开关。2026-12-18 起当前 EFI 使用合入 XeGuC/GuC 70 Scheduler 3 支持的 82NC 构建，本页记录的 eDP 选项、标志和内屏结果保持不变；GPU 调度改动见 [XeGuC Scheduler 3 修复](xeguc-scheduler3-gpu-fix.md)。2026 年 12 月 16 日，实机重启后内屏一次训练成功，macOS 报告 2880 × 1800、90 Hz、30 位色和 Metal 2。2026-12-18 的修正版进一步加入 Doze → Wake 首次 Phase 2 训练失败重试：检测到面板训练失败后，在同一次 `setFramebufferPowerState` 内重放一次 `Doze → Wake`，详见 [eDP Phase 2 唤醒重试](tgl-panel-wake-phase2-retry.md)。
 
 ### 已有 EFI 如何升级
 
@@ -35,7 +35,7 @@ python3 scripts/check-display.py
 
 ## English
 
-**Use the patched kext together with `-wex-tgl-edp-legacy`.** Upstream 0.9.0 does not recognize this option. Since December 18, 2026 the current EFI uses the 82NC build merged with XeGuC / GuC 70 Scheduler 3 support. The eDP option, flags and panel results below are unchanged; see [XeGuC Scheduler 3 notes](xeguc-scheduler3-gpu-fix.md) for the GPU scheduling change. On December 16, 2026, the AUO panel on the reference Lenovo 82NC trained on the first attempt. macOS reported 2880 × 1800 at 90 Hz, 30-bit color and Metal 2.
+**Use the patched kext together with `-wex-tgl-edp-legacy`.** Upstream 0.9.0 does not recognize this option. Since December 18, 2026 the current EFI uses the 82NC build merged with XeGuC / GuC 70 Scheduler 3 support. The eDP option, flags and panel results below are unchanged; see [XeGuC Scheduler 3 notes](xeguc-scheduler3-gpu-fix.md) for the GPU scheduling change. On December 16, 2026, the AUO panel on the reference Lenovo 82NC trained on the first attempt. macOS reported 2880 × 1800 at 90 Hz, 30-bit color and Metal 2. The December 18, 2026 revision adds a Doze → Wake Phase 2 training retry: after a failed panel training attempt it replays `Doze → Wake` inside the same `setFramebufferPowerState` call; see [eDP Phase 2 wake retry](tgl-panel-wake-phase2-retry.md#english).
 
 ### Upgrade an existing EFI
 
@@ -65,6 +65,6 @@ Both working builds wrote and read back `14 84` at `0x100` for four 5.4 Gbit/s l
 | Platform | 82NC · Iris Xe 8086:9A49 · Sequoia 15.8.3 (24H241) · OpenCore 1.0.8 |
 | [Upstream 0.9.0](https://github.com/b00t0x/WhateverXe/releases/tag/0.9.0) | `6a928354b034fa6f43eafba795d0293a6d8ea37c` |
 | BundlePath | `WhateverXe-0.9.0-82NC-XeGuC-20261218.kext` |
-| Mach-O UUID | `E4EA746D-8896-3671-83BF-6048718A30B1` |
-| Executable SHA-256 | `8c1d72756c1771b48691822eb7ad311b9279ef4d55aa826f3f7541116e029557` |
+| Mach-O UUID | `EA173271-1A25-30E8-B167-C8A08B7CCC41` |
+| Executable SHA-256 | `9b0fc895691dc964cf085811c5000cde99fb90c880c76009746e1cf591b90727` |
 | IORegistry | `WEXTGLLegacyRateRequested=Yes` · `WEXTGLTrainingRateReady=No` · `WEXDPChannelEqualizationReady=Yes` |

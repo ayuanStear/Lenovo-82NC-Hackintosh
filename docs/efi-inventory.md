@@ -11,9 +11,9 @@
 
 ### 实机与公开模板
 
-2026 年 12 月 18 日，联想 82NC 在原机 EFI 上加载了 `WhateverXe-0.9.0-82NC-XeGuC-20261218.kext`、`XeGuC.kext 0.2.0` 和 `XeGuCFirmware.kext 0.1.0`，使用 GuC 70.49.5 + Scheduler 3。重启后的首个观察窗口内未出现 GPU hang、GPURestart、Metal 00000813 或 WindowServer watchdog；详见 [XeGuC Scheduler 3 修复](xeguc-scheduler3-gpu-fix.md)。
+2026 年 12 月 18 日，联想 82NC 在原机 EFI 上加载了 `WhateverXe-0.9.0-82NC-XeGuC-20261218.kext`、`XeGuC.kext 0.2.0` 和 `XeGuCFirmware.kext 0.1.0`，使用 GuC 70.49.5 + Scheduler 3。重启后的首个观察窗口内未出现 GPU hang、GPURestart、Metal 00000813 或 WindowServer watchdog；随后 13:11:04 → 13:15:38 的 274 秒 AC 睡眠唤醒 `0.936s`，未出现 eDP Phase 2 链路训练失败或显示 capabilities 丢失。详见 [XeGuC Scheduler 3 修复](xeguc-scheduler3-gpu-fix.md) 与 [eDP Phase 2 唤醒重试](tgl-panel-wake-phase2-retry.md)。
 
-同一套 EFI 还保留了此前验证/配置的 82NC eDP 兼容、Panel WakePLL、InputWake、RenderWait、CSB12、POSH 修复、BATFULL RTC DarkWake 阻断、SSDT-LIDWAKE、S0ixStandby 0.10.6 LPSS D3、电源键参数和 AirportItlwm wakefix v2。相关记录：[eDP](whateverxe-0.9.0-edp.md)、[Deep Idle](s0ix-sleep-wake-fix.md)、[输入/电源/LPSS 唤醒](s0ix-input-wake-fixes.md)、[Wi-Fi wakefix v2](wifi-wakefix-v2.md)。
+同一套 EFI 还保留了此前验证/配置的 82NC eDP 兼容、Panel WakePLL、InputWake、RenderWait、CSB12、POSH 修复、BATFULL RTC DarkWake 阻断、SSDT-LIDWAKE、S0ixStandby 0.10.6 LPSS D3、电源键参数和 AirportItlwm wakefix v2。相关记录：[eDP](whateverxe-0.9.0-edp.md)、[eDP Phase 2 唤醒重试](tgl-panel-wake-phase2-retry.md)、[Deep Idle](s0ix-sleep-wake-fix.md)、[输入/电源/LPSS 唤醒](s0ix-input-wake-fixes.md)、[Wi-Fi wakefix v2](wifi-wakefix-v2.md)。
 
 公开 [EFI 种子](../EFI/) 只含部分文件；补全脚本会按 [UPSTREAM.tsv](../UPSTREAM.tsv) 下载 XeGuC 0.2.0、PC711Probe、Intel Bluetooth、BlueToolFixup、ECEnabler、VoodooPS2、VoodooI2C、Dortania `SSDT-PLUG-DRTNIA.aml` 和 OpenCanopy Resources。使用前填写自己的 SMBIOS 信息，并在备用 U 盘测试。
 
@@ -66,7 +66,7 @@ EFI/
 | --- | --- | --- |
 | Lilu | 1.7.2 | 内核补丁框架 |
 | AMFIAnchor / AMFIAnchorInjector | 0.1.2 / 1.0.0 | WhateverXe Graphics 的签名锚点与 codeless provider |
-| WhateverXe | 0.9.0 · 82NC XeGuC | Iris Xe、XeGuC Scheduler 3 支持、原生 eDP、WakePLL、InputWake、RenderWait、CSB12、POSH 修复。二进制 SHA-256 `8c1d72756c1771b48691822eb7ad311b9279ef4d55aa826f3f7541116e029557` |
+| WhateverXe | 0.9.0 · 82NC XeGuC | Iris Xe、XeGuC Scheduler 3 支持、原生 eDP、WakePLL、InputWake、RenderWait、CSB12、POSH 修复及 Doze/Wake Phase 2 重试。二进制 SHA-256 `9b0fc895691dc964cf085811c5000cde99fb90c880c76009746e1cf591b90727` |
 | XeGuC | 0.2.0 | GuC 70 驱动层、Scheduler 3、SLPC、Context/Engine Reset、睡眠恢复。二进制 SHA-256 `8ed854d2c1164eb2147223adf08ed7c4e41008f6be55b817c5d352761c840636` |
 | XeGuCFirmware | 0.1.0 | Intel `tgl_guc_70.bin` 70.49.5。二进制 SHA-256 `81bdc2b493d7537d713d8cc5c5b64c61090f5f91b7ca64b6901f3e742b496ac5` |
 | PC711Probe | 1.8.1 | SK hynix PC711 NVMe 匹配（补全脚本取得） |
@@ -98,7 +98,7 @@ EFI/
 
 | 补丁 | 作用 |
 | --- | --- |
-| [`patches/whateverxe-0.9.0-lenovo-82nc.patch`](../patches/whateverxe-0.9.0-lenovo-82nc.patch) | 以 `6a92835` 为基线的 82NC + G15/XeGuC 支持构建：eDP rate、RenderWait、WakePLL、InputWake、CSB12、POSH repair、XeGuC 调度支持 |
+| [`patches/whateverxe-0.9.0-lenovo-82nc.patch`](../patches/whateverxe-0.9.0-lenovo-82nc.patch) | 以 `6a92835` 为基线的 82NC + G15/XeGuC 支持构建：eDP rate、RenderWait、WakePLL、InputWake、CSB12、POSH repair、XeGuC 调度支持及 Doze/Wake Phase 2 重试 |
 | [`patches/airportitlwm-wakefix-v2.patch`](../patches/airportitlwm-wakefix-v2.patch) | AirportItlwm PR #44 的 82NC wake hold / reset 顺序 / 早期 `enableAdapter()` 修复 |
 | [`patches/s0ixstandby-wifi-d0.patch`](../patches/s0ixstandby-wifi-d0.patch) | S0ixStandby 0.10.6 的 Wi-Fi 配置头保存与 wake D0 恢复 |
 | [`patches/tgldmic-halsiri.patch`](../patches/tgldmic-halsiri.patch) | TGLDmic HAL / Siri 输入修复 |
@@ -212,7 +212,7 @@ EFI/
 | --- | --- | --- |
 | Lilu | 1.7.2 | Kernel patching framework |
 | AMFIAnchor / AMFIAnchorInjector | 0.1.2 / 1.0.0 | WhateverXe Graphics signing anchor and codeless provider |
-| WhateverXe | 0.9.0 · 82NC XeGuC | Iris Xe, XeGuC Scheduler 3 support, native eDP, WakePLL, InputWake, RenderWait, CSB12, POSH repair. SHA-256 `8c1d72756c1771b48691822eb7ad311b9279ef4d55aa826f3f7541116e029557` |
+| WhateverXe | 0.9.0 · 82NC XeGuC | Iris Xe, XeGuC Scheduler 3 support, native eDP, WakePLL, InputWake, RenderWait, CSB12, POSH repair and Doze/Wake Phase 2 retry. SHA-256 `9b0fc895691dc964cf085811c5000cde99fb90c880c76009746e1cf591b90727` |
 | XeGuC | 0.2.0 | GuC 70 layer, Scheduler 3, SLPC, context/engine recovery, sleep recovery. SHA-256 `8ed854d2c1164eb2147223adf08ed7c4e41008f6be55b817c5d352761c840636` |
 | XeGuCFirmware | 0.1.0 | Intel `tgl_guc_70.bin` 70.49.5. SHA-256 `81bdc2b493d7537d713d8cc5c5b64c61090f5f91b7ca64b6901f3e742b496ac5` |
 | PC711Probe | 1.8.1 | SK hynix PC711 matching (fetched by script) |
@@ -242,7 +242,7 @@ EFI/
 
 | Patch | Purpose |
 | --- | --- |
-| [`patches/whateverxe-0.9.0-lenovo-82nc.patch`](../patches/whateverxe-0.9.0-lenovo-82nc.patch) | 82NC + G15/XeGuC support on top of `6a92835`: eDP rate, RenderWait, WakePLL, InputWake, CSB12, POSH repair and XeGuC support |
+| [`patches/whateverxe-0.9.0-lenovo-82nc.patch`](../patches/whateverxe-0.9.0-lenovo-82nc.patch) | 82NC + G15/XeGuC support on top of `6a92835`: eDP rate, RenderWait, WakePLL, InputWake, CSB12, POSH repair, XeGuC support and Doze/Wake Phase 2 retry |
 | [`patches/airportitlwm-wakefix-v2.patch`](../patches/airportitlwm-wakefix-v2.patch) | AirportItlwm PR #44 wake hold, native reset order and early `enableAdapter()` |
 | [`patches/s0ixstandby-wifi-d0.patch`](../patches/s0ixstandby-wifi-d0.patch) | S0ixStandby 0.10.6 Wi-Fi config snapshot and wake D0 restore |
 | [`patches/tgldmic-halsiri.patch`](../patches/tgldmic-halsiri.patch) | TGLDmic HAL / Siri input fix |

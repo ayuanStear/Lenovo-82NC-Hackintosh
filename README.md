@@ -22,6 +22,10 @@
 >
 > `S0ixStandby 0.10.6` 加入 `-s0ixlpssd3`、`-s0ixtpmidle`、`-s0ixpwrbtnwake`、`-s0ixd3` 和本地 Wi-Fi D0 唤醒补丁；`SSDT-LIDWAKE.aml` 为 `LID0` 添加 Darwin 专用的 EC GPE `0x6e` `_PRW`。Deep Idle 唤醒后三个 LPSS I²C 控制器从 D3 恢复，Wi-Fi 记录 sleep D3 → wake D0 restore OK。`AirportItlwm` 升级为 PR #44 + 82NC wakefix v2，修复 IO80211/WCL 唤醒时 scan/join 早于 driver ready 的竞态。真正的 S0ix 驻留仍未达标：`PC10=0%`、`SLP_S0 residency=0`，`CNVI` 仍是 halt blocker。详见 [输入/电源/LPSS 唤醒修复](docs/s0ix-input-wake-fixes.md) 与 [Wi-Fi wakefix v2](docs/wifi-wakefix-v2.md)。
 >
+> **2026-12-18 · eDP Doze → Wake Phase 2 训练失败重试**
+>
+> 显示器 Doze 后首次亮屏偶现 `Phase 2 of link training failed` 与 `FB0: Hardware mode set failed`，但随后第二次训练可恢复；此时 AGDC 已将显示离线、CoreDisplay 丢失 capabilities，表现为黑屏且按键多次无反应。修正版 WhateverXe 在检测到失败后，于同一次 `setFramebufferPowerState` 内重放 `Doze → Wake`（`native(1)` 后 `native(2)`），并只在命中时记录 `WEXTGLPanelWakeRetry`。实机 274 秒 AC 睡眠唤醒 `0.936s`，无 Phase 2 失败、硬件模式设置失败或 capabilities 丢失。详见 [eDP Phase 2 唤醒重试](docs/tgl-panel-wake-phase2-retry.md)。
+>
 > **2026-12-16 · 历史修复**
 >
 > AC 接近满电时 EC 停在满电阈值之前，macOS 每 4–5 分钟自动 DarkWake，反复恢复 TGL 核显后才进一步暴露 RCS Hang；现在由 `-s0ixacnortc`、[SSDT-BATFULL-82NC.aml](EFI/OC/ACPI/SSDT-BATFULL-82NC.aml) 和 BAT1 `_BST → XBST` 阻断该 DarkWake 链。82NC 的 AUO 内屏仍使用 [`-wex-tgl-edp-legacy`](docs/whateverxe-0.9.0-edp.md) 与 WhateverXe Graphics 0.4.6 恢复 2880 × 1800 @ 90 Hz。历史记录见 [Deep Idle 睡醒修复](docs/s0ix-sleep-wake-fix.md) 与 [eDP 兼容修复](docs/whateverxe-0.9.0-edp.md)。
@@ -43,6 +47,7 @@
 - [x] Intel AX201 Bluetooth controller 检测
 - [x] 2026-12-16 历史两轮 AC Deep Idle（207 秒、412 秒）无自动 DarkWake、无新增 GPU Restart
 - [x] WhateverXe 的 RenderWait、Panel WakePLL、CSB12、InputWake、POSH 关闭/修复与 `Wa_1409804808` 标志均已就绪
+- [x] eDP Doze → Wake 首次 Phase 2 训练失败重试：2026-12-18 实机 274 秒 AC 睡眠唤醒 `0.936s`，无 Phase 2 / Hardware mode set failed / CoreDisplay capabilities 丢失
 - [ ] 合盖开盖、电源键、触控板作为唯一唤醒源、多轮过夜与仅电池唤醒仍需继续实测
 - [ ] 扬声器、耳机、麦克风录音和蓝牙音频仍需真实设备测试
 - [ ] FaceTime、iMessage、App Store、Apple Music/TV 等 iServices 未验证
@@ -101,11 +106,11 @@
 | OpenCore 驱动 | `OpenRuntime.efi`、`OpenHfsPlus.efi`、`OpenCanopy.efi` |
 | 禁用 fallback | WhateverGreen、NVMeFix、USBToolBox、UTBDefault |
 | 显卡 | [WhateverXe 0.9.0 82NC XeGuC](docs/xeguc-scheduler3-gpu-fix.md) + `XeGuC 0.2.0` + `XeGuCFirmware 0.1.0`（GuC 70.49.5，Scheduler 3）+ WhateverXe Graphics 0.4.6 |
-| 本地补丁 | WhateverXe G15/XeGuC/82NC、AirportItlwm wakefix v2、S0ixStandby 0.10.6 Wi-Fi D0、TGLDmic HAL/Siri、SSDT-BATFULL、SSDT-LIDWAKE、ACPI `_BST → XBST` |
+| 本地补丁 | WhateverXe G15/XeGuC/82NC、eDP Doze/Wake Phase 2 重试、AirportItlwm wakefix v2、S0ixStandby 0.10.6 Wi-Fi D0、TGLDmic HAL/Siri、SSDT-BATFULL、SSDT-LIDWAKE、ACPI `_BST → XBST` |
 | AirportItlwm | 2.4.0 PR #44 `59cec91` + wakefix v2，`fw: 77.563a6e92.0`，binary SHA-256 `b64a133a8934cde976e5a403fea33f3d367513b946d494913ecc6fdbd6fc39de` |
 | 活动文件哈希 | 40 项，`active-files.sha256` 与当前启动分区一致 |
 | 本机备份 | 内部 EFI 另存旧驱动供回滚，公开种子只提供当前选用的 WhateverXe 与 wakefix 组件 |
-| 详细清单 | [EFI 清单与配置](docs/efi-inventory.md) · [XeGuC Scheduler 3](docs/xeguc-scheduler3-gpu-fix.md) · [输入/电源/LPSS 唤醒](docs/s0ix-input-wake-fixes.md) · [Wi-Fi wakefix v2](docs/wifi-wakefix-v2.md) · [Deep Idle 历史修复](docs/s0ix-sleep-wake-fix.md) |
+| 详细清单 | [EFI 清单与配置](docs/efi-inventory.md) · [XeGuC Scheduler 3](docs/xeguc-scheduler3-gpu-fix.md) · [eDP Phase 2 唤醒重试](docs/tgl-panel-wake-phase2-retry.md) · [输入/电源/LPSS 唤醒](docs/s0ix-input-wake-fixes.md) · [Wi-Fi wakefix v2](docs/wifi-wakefix-v2.md) · [Deep Idle 历史修复](docs/s0ix-sleep-wake-fix.md) |
 
 ## 硬件配置
 
@@ -226,7 +231,7 @@ plutil -lint EFI/OC/config.plist
 | --- | --- | --- |
 | Lilu | 1.7.2 | 补丁框架。[Lilu](https://github.com/acidanthera/Lilu) |
 | AMFIAnchor / AMFIAnchorInjector | 0.1.2 / 1.0.0 | WhateverXe-Graphics 所需的签名锚点与 codeless provider。[AMFIAnchor](https://github.com/b00t0x/AMFIAnchor) |
-| WhateverXe | 0.9.0 · 82NC XeGuC | `WhateverXe-0.9.0-82NC-XeGuC-20261218.kext`。含 XeGuC 支持、原生 eDP、Panel WakePLL、InputWake、RenderWait、`Wa_1409804808`、CSB12 与 POSH 修复。二进制 SHA-256 为 `8c1d72756c1771b48691822eb7ad311b9279ef4d55aa826f3f7541116e029557` |
+| WhateverXe | 0.9.0 · 82NC XeGuC | `WhateverXe-0.9.0-82NC-XeGuC-20261218.kext`。含 XeGuC 支持、原生 eDP、Panel WakePLL、InputWake、RenderWait、`Wa_1409804808`、CSB12、POSH 修复与 Doze/Wake Phase 2 重试。二进制 SHA-256 为 `9b0fc895691dc964cf085811c5000cde99fb90c880c76009746e1cf591b90727` |
 | XeGuC | 0.2.0 | GuC 70 驱动层、Scheduler 3、SLPC、Context/Engine Reset 和睡眠恢复；由补全脚本从官方 release ZIP 取得。二进制 SHA-256 为 `8ed854d2c1164eb2147223adf08ed7c4e41008f6be55b817c5d352761c840636` |
 | XeGuCFirmware | 0.1.0 | Intel `tgl_guc_70.bin` 70.49.5；由补全脚本从同一 release ZIP 取得。二进制 SHA-256 为 `81bdc2b493d7537d713d8cc5c5b64c61090f5f91b7ca64b6901f3e742b496ac5` |
 | PC711Probe | 1.8.1 | 当前配置的 SK hynix PC711 SSD 匹配组件，由补全脚本取得；组装后可用原机 SHA-256 核对。[PC711Probe v1.8.1](https://github.com/hrx114514x/PC711Probe/releases/tag/v1.8.1) |
@@ -258,7 +263,7 @@ git -C WhateverXe apply "$PWD/patches/whateverxe-0.9.0-lenovo-82nc.patch"
 )
 ```
 
-将 `WhateverXe/build/82nc/WhateverXe.kext` 放入暂存的 `EFI/OC/Kexts`，按模板改名为 `WhateverXe-0.9.0-82NC-XeGuC-20261218.kext`。仓库提供的实测二进制 Mach-O UUID 为 `E4EA746D-8896-3671-83BF-6048718A30B1`，SHA-256 为 `8c1d72756c1771b48691822eb7ad311b9279ef4d55aa826f3f7541116e029557`；自行编译后 UUID 和哈希可能变化。
+将 `WhateverXe/build/82nc/WhateverXe.kext` 放入暂存的 `EFI/OC/Kexts`，按模板改名为 `WhateverXe-0.9.0-82NC-XeGuC-20261218.kext`。仓库提供的实测二进制 Mach-O UUID 为 `EA173271-1A25-30E8-B167-C8A08B7CCC41`，SHA-256 为 `9b0fc895691dc964cf085811c5000cde99fb90c880c76009746e1cf591b90727`；自行编译后 UUID 和哈希可能变化。
 
 **XeGuC / XeGuCFirmware。** 直接使用 [XeGuC 0.2.0 release](https://github.com/rodgod-rr/XeGuC/releases/tag/v0.2.0) 中的 `XeGuC.kext` 与 `XeGuCFirmware.kext`，或让 `complete-efi.py` 按 `UPSTREAM.tsv` 下载并校验 ZIP SHA-256 `b56670a62196298cdc6e9b933b84a42b960909e04d5d89c6b90a84b51f502b2e`。不要与 host scheduler 参数混用。
 
@@ -306,6 +311,7 @@ ps2kbdonly=1 -allow3d -igfxdvmt -tgldmic -nodisplaysleepDC6 -noDC9 dc6config=0 -
 | **2026-12-18 · XeGuC Scheduler 3 首窗** | 10:29:43 重启后加载 XeGuC 0.2.0 / GuC 70.49.5，`XeGuC = Swapped70`、`G15Sched4 = Requested3`、`G15Guc70 = External`。约 56 万次提交、2719 次 liveness check（not-ready=0）、8670 次 watchdog 扫描（stalls=0）；CAT/context/engine/stamp 全为 0，无 GPU hang / GPURestart / Metal `00000813` / WindowServer watchdog |
 | **2026-12-18 · Deep Idle / LPSS / Wi-Fi 唤醒** | 10:38:31 → 10:38:48，`WakeTime = 0.965s`；LPSS 三个 I²C 控制器 D3 恢复成功，Wi-Fi sleep D3 → wake D0 restore OK；`G15Guc70E7` 记录 2 次 XeGuC 内部完整恢复，最后 trigger=7（唤醒时 GuC 未 READY），恢复后 `C000=0x8002f0ec`，无 UI 冻结或 watchdog |
 | **2026-12-18 · 显示与 eDP** | `TGLPOSHOff=Yes`、`TGLPOSHRepairReady=Yes`，内屏 2880 × 1800 @ 90 Hz、Metal 2；启动日志仍有少量 VBL / scanline / AUX / flip 警告，但无 GPU hang / GPURestart |
+| **2026-12-18 · eDP Phase 2 Doze/Wake 重试** | 修正版 WhateverXe 于 13:07:50 重启加载；13:11:04 → 13:15:38 完成 274 秒 AC 睡眠唤醒，`WakeTime = 0.936s`，无 `Phase 2 of link training failed`、`FB0: Hardware mode set failed` 或 `Attempting to get capabilities when none exist`。本次首次训练成功，故 `WEXTGLPanelWakeRetry` 未触发 |
 | **2026-12-16 · Deep Idle 历史修复** | 两次 AC Deep Idle（207/412 秒）无自动 DarkWake；唤醒 0.815/0.833 秒，无新增 GPU Restart、watchdog 或 panic。详见 [Deep Idle 睡醒修复](docs/s0ix-sleep-wake-fix.md) |
 | **2026-12-16 · 驱动状态** | RenderWait、Panel WakePLL、InputWake、CSB12 和 `TGLPushConstantHoldWorkaroundReady`（`Wa_1409804808`）均已就绪；该轮只验证加载与内屏启动 |
 | **2026-12-01 · 旧版单轮熄屏验证** | 在 `-nopsr` 生效的旧版 EFI 上完成一次内屏熄屏/亮屏。亮屏后观察 14 分 36 秒：新增 `Wait for VBL timed out` 0、新增 GPU 进度/硬件错误 0、新增 `Kernel_*.gpuRestart` 0 |
@@ -331,6 +337,12 @@ ps2kbdonly=1 -allow3d -igfxdvmt -tgldmic -nodisplaysleepDC6 -noDC9 dc6config=0 -
 - Deep Idle 唤醒后 LPSS 三个 I²C 控制器与 Wi-Fi 均完成 D3 → D0；合盖开盖和电源键路径已配置，仍需多轮实测。
 - AirportItlwm 更新为 PR #44 + 82NC wakefix v2，恢复原生 reset/ready 顺序并加入显式 wake hold，当前唤醒轨迹完整。
 - 真正 S0ix 驻留仍未达标：`PC10=0%`、`SLP_S0 residency=0`，`CNVI` 仍是 blocker。详见 [输入/电源/LPSS 唤醒修复](docs/s0ix-input-wake-fixes.md) 与 [Wi-Fi wakefix v2](docs/wifi-wakefix-v2.md)。
+
+### 2026-12-18 — eDP Doze → Wake Phase 2 链路训练重试
+
+- 显示器 Doze 后首次亮屏时，Phase 2 链路训练偶现失败（DPCD `0x202 = 77 17 80`），约 0.1 秒后的第二次训练恢复到 `77 77 81`；但第一次失败已让 AGDC 将显示离线，CoreDisplay 随后丢失 capabilities。
+- 修正版在 `setFramebufferPowerState` 返回前检测失败，并在同一次唤醒内重放 `Doze → Wake` 完成第二次训练；命中时发布 `WEXTGLPanelWakeRetry`。
+- 2026-12-18 13:15:38 实机睡眠唤醒 `0.936s`，无 Phase 2 / 硬件模式设置失败 / capabilities 丢失。详见 [eDP Phase 2 唤醒重试](docs/tgl-panel-wake-phase2-retry.md)。
 
 ### 2026-12-16 — Deep Idle 睡醒后 GPU Hang 修复
 
@@ -374,7 +386,7 @@ python3 scripts/check-display.py
 python3 scripts/check-sleep-fix.py
 ```
 
-这条故障链曾由两个问题叠加：host scheduler 下 RCS 在 batch / `PIPE_CONTROL` 中卡死，表现为页面极卡、闪屏和 WindowServer 8–9 秒恢复；AC 接近满电时的 EC 状态误判又导致每 4–5 分钟 DarkWake，反复恢复 GPU 后放大问题。当前分别由 XeGuC Scheduler 3 与 `-s0ixacnortc` + BATFULL SSDT 处理。不要同时使用 `-disablegfxfirmware` / `-wex-tgl-gpurec` / `-wex-tgl-stampfix` 与 XeGuC。详见 [XeGuC 修复](docs/xeguc-scheduler3-gpu-fix.md) 和 [Deep Idle 睡醒修复](docs/s0ix-sleep-wake-fix.md)。
+这条故障链曾由两个问题叠加：host scheduler 下 RCS 在 batch / `PIPE_CONTROL` 中卡死，表现为页面极卡、闪屏和 WindowServer 8–9 秒恢复；AC 接近满电时的 EC 状态误判又导致每 4–5 分钟 DarkWake，反复恢复 GPU 后放大问题。当前分别由 XeGuC Scheduler 3 与 `-s0ixacnortc` + BATFULL SSDT 处理。若唤醒后出现黑屏或多次按键无反应但无 GPU hang，检查 `Phase 2 of link training failed` 与 `WEXTGLPanelWakeRetry`，详见 [eDP Phase 2 唤醒重试](docs/tgl-panel-wake-phase2-retry.md)。不要同时使用 `-disablegfxfirmware` / `-wex-tgl-gpurec` / `-wex-tgl-stampfix` 与 XeGuC。详见 [XeGuC 修复](docs/xeguc-scheduler3-gpu-fix.md) 和 [Deep Idle 睡醒修复](docs/s0ix-sleep-wake-fix.md)。
 
 ### Wi-Fi 扫描到了但不会自动连接？
 
@@ -406,7 +418,7 @@ python3 scripts/complete-efi.py --archives /path/to/archives
 
 ## 启动检查与回滚
 
-在本机分别运行 `python3 scripts/check-xeguc.py`、`python3 scripts/check-display.py` 和 `python3 scripts/check-sleep-fix.py`，可快速核对 XeGuC Scheduler 3、内屏链路、LPSS/Wi-Fi 唤醒与启动错误。下方命令可用于分项排查。
+在本机分别运行 `python3 scripts/check-xeguc.py`、`python3 scripts/check-display.py` 和 `python3 scripts/check-sleep-fix.py`，可快速核对 XeGuC Scheduler 3、内屏链路、eDP Doze/Wake Phase 2 重试、LPSS/Wi-Fi 唤醒与启动错误。下方命令可用于分项排查。
 
 ```sh
 python3 scripts/check-xeguc.py
@@ -419,14 +431,14 @@ ioreg -l -w0 | grep -E 'XeGuC|G15Sched4|G15Guc70E7|TGLPOSHOff|TGLPOSHRepairReady
 system_profiler SPAirPortDataType | grep -E 'Firmware Version|Status|Transmit Rate'
 /usr/bin/log show --last boot --info --style compact --predicate 'process == "kernel" AND (eventMessage CONTAINS "Phase 1 of link training failed" OR eventMessage CONTAINS "FB0: Hardware mode set failed" OR eventMessage CONTAINS "FB0 is not enabled")'
 system_profiler SPDisplaysDataType | grep -E 'Metal Support|Online|Resolution|UI Looks like'
-ioreg -l -w0 | grep -E 'WEXTGLRenderWait(Ready|Live)|WEXTGLPanelWakePLLReady|WEXTGLLegacyRateRequested|WEXTGLTrainingRateReady|WEXDPChannelEqualizationReady|TGLPushConstantHoldWorkaroundReady|TGLCSB12Routed|WEXInputWakeReady|Wi-Fi PCI power state'
+ioreg -l -w0 | grep -E 'WEXTGLRenderWait(Ready|Live)|WEXTGLPanelWakePLLReady|WEXTGLPanelWakeRetry|TGLQuietTrainingCalls|WEXTGLLegacyRateRequested|WEXTGLTrainingRateReady|WEXDPChannelEqualizationReady|TGLPushConstantHoldWorkaroundReady|TGLCSB12Routed|WEXInputWakeReady|Wi-Fi PCI power state'
 ioreg -l -w0 | grep -E 'TPD0|VoodooI2CHIDDevice|VoodooI2CPrecisionTouchpadHIDEventDriver'
 pmset -g log | grep -E 'Entering Sleep|Wake from|Display is turned' | tail -30
 /usr/bin/log show --last 20m --style compact --predicate 'process == "kernel" AND (eventMessage CONTAINS "Wait for VBL timed out" OR eventMessage CONTAINS "scanline not advancing" OR eventMessage CONTAINS "Flip called without enabling VBL")'
 ls -lt /Library/Logs/DiagnosticReports | grep -E 'gpuRestart|panic' | head
 ```
 
-启动检查中，`WEXTGLTrainingRateReady=No` 与 `WEXTGLLegacyRateRequested=Yes` 同时出现符合预期，表示已选用原生速率写入；`XeGuC = Swapped70`、`G15Sched4 = Requested3` 和 `G15Guc70E7` 各失败计数为 0 是当前 GPU 路线预期结果。请同时核对显示模式、实际画面和当前启动日志。
+启动检查中，`WEXTGLTrainingRateReady=No` 与 `WEXTGLLegacyRateRequested=Yes` 同时出现符合预期，表示已选用原生速率写入；`XeGuC = Swapped70`、`G15Sched4 = Requested3` 和 `G15Guc70E7` 各失败计数为 0 是当前 GPU 路线预期结果；`WEXTGLPanelWakeRetry` 仅在首次 Phase 2 训练失败并触发内部重放时出现。请同时核对显示模式、实际画面和当前启动日志。
 
 1. 冷启动检查内屏、触控板和 Metal 2。分别做一次显示器熄屏/亮屏、真实 Deep Idle、合盖开盖和电源键唤醒。每次亮屏后至少使用 15 分钟，记录 GPU 重置增量与用户实际体验。
 2. 每次只改一个组件，保留一份可启动的 USB EFI。同一测试记录注明供电、唤醒方式、引导盘和 GPU 报告时间。

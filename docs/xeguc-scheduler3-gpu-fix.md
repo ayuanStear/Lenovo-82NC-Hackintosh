@@ -73,7 +73,7 @@ XeGuCFirmware.kext
 
 本次没有修改 macOS 系统侧的 `AppleIntelTGLGraphics.kext`、`AppleIntelTGLGraphicsFramebuffer.kext` 或 `/Library/GPUBundles` 文件；当前本机仍为 WhateverXe Graphics 0.4.6 的 `AppleIntelTGLGraphics 16.0.32`。XeGuC 对固定偏移逐字节校验后再在内存中打补丁，本机所有校验位点均已匹配。
 
-- WhateverXe 二进制约：`8c1d72756c1771b48691822eb7ad311b9279ef4d55aa826f3f7541116e029557`
+- WhateverXe 二进制约：`9b0fc895691dc964cf085811c5000cde99fb90c880c76009746e1cf591b90727`
 - XeGuC 0.2.0：`8ed854d2c1164eb2147223adf08ed7c4e41008f6be55b817c5d352761c840636`
 - XeGuCFirmware 0.1.0：`81bdc2b493d7537d713d8cc5c5b64c61090f5f91b7ca64b6901f3e742b496ac5`
 - 上游对 AppleIntelTGLGraphics 的补丁条件在本机 16.0.32 上逐字节核对通过
@@ -178,7 +178,7 @@ XeGuCFirmware.kext
 
 This change does not modify the macOS-side `AppleIntelTGLGraphics.kext`, `AppleIntelTGLGraphicsFramebuffer.kext` or `/Library/GPUBundles` files. The reference machine keeps WhateverXe Graphics 0.4.6 `AppleIntelTGLGraphics 16.0.32`. XeGuC checks every fixed offset byte-for-byte before patching in memory; every site matched on this machine.
 
-- WhateverXe binary SHA-256: `8c1d72756c1771b48691822eb7ad311b9279ef4d55aa826f3f7541116e029557`
+- WhateverXe binary SHA-256: `9b0fc895691dc964cf085811c5000cde99fb90c880c76009746e1cf591b90727`
 - XeGuC 0.2.0 SHA-256: `8ed854d2c1164eb2147223adf08ed7c4e41008f6be55b817c5d352761c840636`
 - XeGuCFirmware 0.1.0 SHA-256: `81bdc2b493d7537d713d8cc5c5b64c61090f5f91b7ca64b6901f3e742b496ac5`
 - Upstream XeGuC ZIP SHA-256 pinned in `UPSTREAM.tsv`: `b56670a62196298cdc6e9b933b84a42b960909e04d5d89c6b90a84b51f502b2e`

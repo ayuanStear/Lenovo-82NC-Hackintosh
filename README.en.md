@@ -22,6 +22,10 @@ Machine-state record updated December 18, 2026. The target is macOS Sequoia 15.8
 >
 > `S0ixStandby 0.10.6` adds `-s0ixlpssd3`, `-s0ixtpmidle`, `-s0ixpwrbtnwake`, `-s0ixd3` and a local Wi-Fi D0 wake patch. `SSDT-LIDWAKE.aml` adds a Darwin-only EC GPE `0x6e` `_PRW` to `LID0`. After Deep Idle, all three LPSS I²C controllers recovered from D3 and Wi-Fi logged sleep D3 → wake D0 restore OK. `AirportItlwm` is updated to PR #44 + 82NC wakefix v2, fixing the IO80211/WCL race where scan/join arrived before the driver became ready. Real S0ix residency is still not achieved: `PC10=0%`, `SLP_S0 residency=0`, and `CNVI` remains the halt blocker. See [input/power/LPSS wake fixes](docs/s0ix-input-wake-fixes.md#english) and [Wi-Fi wakefix v2](docs/wifi-wakefix-v2.md#english).
 >
+> **December 18, 2026 · eDP Doze → Wake Phase 2 training retry**
+>
+> The first display wake after Doze could occasionally hit `Phase 2 of link training failed` and `FB0: Hardware mode set failed`, while a second training attempt about 0.1 s later succeeded. Because AGDC had already taken the display offline, CoreDisplay lost the display capabilities and the screen stayed black or ignored several wake attempts. The revised WhateverXe build detects the failure and replays a complete `Doze → Wake` (`native(1)` then `native(2)`) inside the same `setFramebufferPowerState` call; a hit publishes `WEXTGLPanelWakeRetry`. The reference machine then completed a 274-second AC sleep with `0.936s` wake time and no Phase 2, hardware modeset or capability-loss entries. See [eDP Phase 2 wake retry](docs/tgl-panel-wake-phase2-retry.md#english).
+>
 > **December 16, 2026 · Historical fixes**
 >
 > Near full charge on AC, the EC stopped just below the full threshold and macOS issued an automatic DarkWake every 4–5 minutes; repeated Tiger Lake resumes exposed the RCS hang more readily. That chain is now blocked by `-s0ixacnortc`, [SSDT-BATFULL-82NC.aml](EFI/OC/ACPI/SSDT-BATFULL-82NC.aml) and a BAT1 `_BST → XBST` patch. The 82NC AUO panel still uses [`-wex-tgl-edp-legacy`](docs/whateverxe-0.9.0-edp.md#english) with WhateverXe Graphics 0.4.6 to restore 2880 × 1800 at 90 Hz. See [Deep Idle sleep/wake notes](docs/s0ix-sleep-wake-fix.md#english) and [eDP compatibility notes](docs/whateverxe-0.9.0-edp.md#english).
@@ -43,6 +47,7 @@ The December 18 check covered XeGuC Scheduler 3, display recovery, Deep Idle/LPS
 - [x] Intel AX201 Bluetooth controller detected
 - [x] Historical two AC Deep Idle cycles on December 16, 2026 (207 s and 412 s) had zero automatic DarkWakes and no new GPU Restart
 - [x] WhateverXe RenderWait, Panel WakePLL, CSB12, InputWake, POSH disable/repair and `Wa_1409804808` flags ready
+- [x] eDP Doze → Wake Phase 2 training retry: a December 18, 2026 274-second AC sleep woke in `0.936s` with no Phase 2, hardware modeset or CoreDisplay capability-loss entries
 - [ ] Repeated lid-open, power-button, touchpad-only, overnight and battery-only wake tests remain pending
 - [ ] Speaker, headphone, microphone recording and Bluetooth audio require real-device tests
 - [ ] FaceTime, iMessage, App Store, Apple Music/TV and other iServices are not validated
@@ -101,11 +106,11 @@ The December 18 check covered XeGuC Scheduler 3, display recovery, Deep Idle/LPS
 | OpenCore drivers | `OpenRuntime.efi`, `OpenHfsPlus.efi`, `OpenCanopy.efi` |
 | Disabled fallback | WhateverGreen, NVMeFix, USBToolBox, UTBDefault |
 | Graphics | [WhateverXe 0.9.0 82NC XeGuC](docs/xeguc-scheduler3-gpu-fix.md#english) + `XeGuC 0.2.0` + `XeGuCFirmware 0.1.0` (GuC 70.49.5, Scheduler 3) + WhateverXe Graphics 0.4.6 |
-| Local patches | WhateverXe G15/XeGuC/82NC, AirportItlwm wakefix v2, S0ixStandby 0.10.6 Wi-Fi D0, TGLDmic HAL/Siri, SSDT-BATFULL, SSDT-LIDWAKE and ACPI `_BST → XBST` |
+| Local patches | WhateverXe G15/XeGuC/82NC, eDP Doze/Wake Phase 2 retry, AirportItlwm wakefix v2, S0ixStandby 0.10.6 Wi-Fi D0, TGLDmic HAL/Siri, SSDT-BATFULL, SSDT-LIDWAKE and ACPI `_BST → XBST` |
 | AirportItlwm | 2.4.0 PR #44 `59cec91` + wakefix v2, `fw: 77.563a6e92.0`, binary SHA-256 `b64a133a8934cde976e5a403fea33f3d367513b946d494913ecc6fdbd6fc39de` |
 | Active-file hashes | 40 entries; `active-files.sha256` matches the live boot partition |
 | Local backups | The internal EFI retains older drivers for rollback. The public seed includes only the selected WhateverXe and wakefix components |
-| Detailed inventory | [EFI inventory and configuration](docs/efi-inventory.md#english) · [XeGuC Scheduler 3](docs/xeguc-scheduler3-gpu-fix.md#english) · [input/power/LPSS wake](docs/s0ix-input-wake-fixes.md#english) · [Wi-Fi wakefix v2](docs/wifi-wakefix-v2.md#english) · [historical Deep Idle fix](docs/s0ix-sleep-wake-fix.md#english) |
+| Detailed inventory | [EFI inventory and configuration](docs/efi-inventory.md#english) · [XeGuC Scheduler 3](docs/xeguc-scheduler3-gpu-fix.md#english) · [eDP Phase 2 wake retry](docs/tgl-panel-wake-phase2-retry.md#english) · [input/power/LPSS wake](docs/s0ix-input-wake-fixes.md#english) · [Wi-Fi wakefix v2](docs/wifi-wakefix-v2.md#english) · [historical Deep Idle fix](docs/s0ix-sleep-wake-fix.md#english) |
 
 ## Hardware
 
@@ -226,7 +231,7 @@ The plist specifies the complete load order; child plugins appear in order withi
 | --- | --- | --- |
 | Lilu | 1.7.2 | Patch framework. [Lilu](https://github.com/acidanthera/Lilu) |
 | AMFIAnchor / AMFIAnchorInjector | 0.1.2 / 1.0.0 | Signing anchor and codeless provider required by WhateverXe-Graphics. [AMFIAnchor](https://github.com/b00t0x/AMFIAnchor) |
-| WhateverXe | 0.9.0 · 82NC XeGuC | `WhateverXe-0.9.0-82NC-XeGuC-20261218.kext`. Includes XeGuC support, native eDP, Panel WakePLL, InputWake, RenderWait, `Wa_1409804808`, CSB12 and POSH repair. Binary SHA-256 `8c1d72756c1771b48691822eb7ad311b9279ef4d55aa826f3f7541116e029557` |
+| WhateverXe | 0.9.0 · 82NC XeGuC | `WhateverXe-0.9.0-82NC-XeGuC-20261218.kext`. Includes XeGuC support, native eDP, Panel WakePLL, InputWake, RenderWait, `Wa_1409804808`, CSB12, POSH repair and Doze/Wake Phase 2 retry. Binary SHA-256 `9b0fc895691dc964cf085811c5000cde99fb90c880c76009746e1cf591b90727` |
 | XeGuC | 0.2.0 | GuC 70 layer, Scheduler 3, SLPC, context/engine reset and sleep recovery; fetched by the completion script from the official release ZIP. Binary SHA-256 `8ed854d2c1164eb2147223adf08ed7c4e41008f6be55b817c5d352761c840636` |
 | XeGuCFirmware | 0.1.0 | Intel `tgl_guc_70.bin` 70.49.5; fetched by the completion script from the same release ZIP. Binary SHA-256 `81bdc2b493d7537d713d8cc5c5b64c61090f5f91b7ca64b6901f3e742b496ac5` |
 | PC711Probe | 1.8.1 | Supports the SK hynix PC711 SSD and is retrieved by the completion script; its original-machine hash can be checked after assembly. [PC711Probe v1.8.1](https://github.com/hrx114514x/PC711Probe/releases/tag/v1.8.1) |
@@ -258,7 +263,7 @@ git -C WhateverXe apply "$PWD/patches/whateverxe-0.9.0-lenovo-82nc.patch"
 )
 ```
 
-Place `WhateverXe/build/82nc/WhateverXe.kext` in the staged `EFI/OC/Kexts` directory and name it `WhateverXe-0.9.0-82NC-XeGuC-20261218.kext` to match the template. The tested binary has Mach-O UUID `E4EA746D-8896-3671-83BF-6048718A30B1` and SHA-256 `8c1d72756c1771b48691822eb7ad311b9279ef4d55aa826f3f7541116e029557`; local rebuilds can change both.
+Place `WhateverXe/build/82nc/WhateverXe.kext` in the staged `EFI/OC/Kexts` directory and name it `WhateverXe-0.9.0-82NC-XeGuC-20261218.kext` to match the template. The tested binary has Mach-O UUID `EA173271-1A25-30E8-B167-C8A08B7CCC41` and SHA-256 `9b0fc895691dc964cf085811c5000cde99fb90c880c76009746e1cf591b90727`; local rebuilds can change both.
 
 **XeGuC / XeGuCFirmware.** Use `XeGuC.kext` and `XeGuCFirmware.kext` from the [XeGuC 0.2.0 release](https://github.com/rodgod-rr/XeGuC/releases/tag/v0.2.0), or let `complete-efi.py` download and verify ZIP SHA-256 `b56670a62196298cdc6e9b933b84a42b960909e04d5d89c6b90a84b51f502b2e` through `UPSTREAM.tsv`. Do not combine them with the host-scheduler arguments.
 
@@ -306,6 +311,7 @@ Use `iasl` to build the DSL files. The manifest records the original AML hashes.
 | **December 18, 2026 · first XeGuC Scheduler 3 window** | After the 10:29:43 reboot, XeGuC 0.2.0 / GuC 70.49.5 loaded with `XeGuC = Swapped70`, `G15Sched4 = Requested3` and `G15Guc70 = External`. About 560k submissions, 2,719 liveness checks (`not-ready=0`), 8,670 watchdog scans (`stalls=0`); CAT/context/engine/stamp all zero and zero GPU hang / GPURestart / Metal `00000813` / WindowServer watchdog |
 | **December 18, 2026 · Deep Idle / LPSS / Wi-Fi wake** | 10:38:31 → 10:38:48, `WakeTime = 0.965s`; all three LPSS I²C controllers recovered from D3, Wi-Fi logged sleep D3 → wake D0 restore OK. `G15Guc70E7` recorded two internal XeGuC full recoveries, last trigger `7` (GuC not READY on wake), recovered to `C000=0x8002f0ec` with no UI freeze or watchdog |
 | **December 18, 2026 · display and eDP** | `TGLPOSHOff=Yes`, `TGLPOSHRepairReady=Yes`, internal 2880 × 1800 @ 90 Hz with Metal 2; a few VBL/scanline/AUX/flip warnings remain in the boot log, without GPU hang or GPURestart |
+| **December 18, 2026 · eDP Phase 2 Doze/Wake retry** | Revised WhateverXe loaded after the 13:07:50 reboot. The 13:11:04 → 13:15:38 AC sleep lasted 274 s and woke in `0.936s`, with no `Phase 2 of link training failed`, `FB0: Hardware mode set failed` or `Attempting to get capabilities when none exist`. The first attempt succeeded, so `WEXTGLPanelWakeRetry` did not trigger |
 | **December 16, 2026 · historical Deep Idle fix** | Two AC Deep Idle cycles (207 s and 412 s) had zero automatic DarkWakes and 0.815/0.833 s wake times, with no new GPU Restart, watchdog or panic reports. See [Deep Idle sleep/wake fix](docs/s0ix-sleep-wake-fix.md#english) |
 | **December 16, 2026 · driver status** | RenderWait, Panel WakePLL, InputWake, CSB12 and `TGLPushConstantHoldWorkaroundReady` (`Wa_1409804808`) reported ready. This check covered loading and panel startup |
 | **December 1, 2026 · earlier display wake test** | Completed one internal-display off/on cycle with `-nopsr`. After wake, 14 minutes 36 seconds produced 0 new `Wait for VBL timed out`, 0 new GPU-progress/hardware errors and 0 new `Kernel_*.gpuRestart` |
@@ -331,6 +337,12 @@ Focused source tests cover XeGuC scheduling order, watchdog counters, GuC intern
 - After Deep Idle, all three LPSS I²C controllers and Wi-Fi completed D3 → D0. The lid-open and power-button routes are configured but still need repeated hardware tests.
 - Updated AirportItlwm to PR #44 + 82NC wakefix v2, restoring native reset/ready order and adding an explicit wake hold. The current wake trace is complete.
 - Real S0ix residency remains unresolved: `PC10=0%`, `SLP_S0 residency=0`, and `CNVI` remains the blocker. See [input/power/LPSS wake fixes](docs/s0ix-input-wake-fixes.md#english) and [Wi-Fi wakefix v2](docs/wifi-wakefix-v2.md#english).
+
+### December 18, 2026 — eDP Doze → Wake Phase 2 link-training retry
+
+- The first display wake after Doze occasionally failed Phase 2 training (`0x202 = 77 17 80`), while a second attempt about 0.1 s later reached `77 77 81`. The first failure had already sent the display offline to AGDC, leaving CoreDisplay without capabilities.
+- The revised build detects the failure before `setFramebufferPowerState` returns and replays a complete `Doze → Wake` inside the same wake transition. A hit publishes `WEXTGLPanelWakeRetry`.
+- The reference machine woke from a 274-second sleep at 13:15:38 on December 18 in `0.936s`, with no Phase 2, hardware modeset or capability-loss entries. See [eDP Phase 2 wake retry](docs/tgl-panel-wake-phase2-retry.md#english).
 
 ### December 16, 2026 — Deep Idle sleep/wake GPU hang fix
 
@@ -374,7 +386,7 @@ python3 scripts/check-display.py
 python3 scripts/check-sleep-fix.py
 ```
 
-This failure chain combined two problems: under the host scheduler the RCS hung in a batch/`PIPE_CONTROL`, appearing as severe stalling, flicker and an 8–9 second WindowServer recovery wait; near full charge on AC, a wrong EC state caused DarkWakes every 4–5 minutes that repeatedly resumed the GPU and amplified the issue. The current profile addresses them with XeGuC Scheduler 3 and with `-s0ixacnortc` + the BATFULL SSDT. Never combine XeGuC with `-disablegfxfirmware`, `-wex-tgl-gpurec` or `-wex-tgl-stampfix`. See [XeGuC fixes](docs/xeguc-scheduler3-gpu-fix.md#english) and [Deep Idle sleep/wake notes](docs/s0ix-sleep-wake-fix.md#english).
+This failure chain combined two problems: under the host scheduler the RCS hung in a batch/`PIPE_CONTROL`, appearing as severe stalling, flicker and an 8–9 second WindowServer recovery wait; near full charge on AC, a wrong EC state caused DarkWakes every 4–5 minutes that repeatedly resumed the GPU and amplified the issue. The current profile addresses them with XeGuC Scheduler 3 and with `-s0ixacnortc` + the BATFULL SSDT. If wake leaves a black screen or ignores several key presses without a GPU hang, check `Phase 2 of link training failed` and `WEXTGLPanelWakeRetry`; see [eDP Phase 2 wake retry](docs/tgl-panel-wake-phase2-retry.md#english). Never combine XeGuC with `-disablegfxfirmware`, `-wex-tgl-gpurec` or `-wex-tgl-stampfix`. See [XeGuC fixes](docs/xeguc-scheduler3-gpu-fix.md#english) and [Deep Idle sleep/wake notes](docs/s0ix-sleep-wake-fix.md#english).
 
 ### Wi-Fi networks are visible, but the hotspot does not auto-join
 
@@ -406,7 +418,7 @@ No. Generate a unique SMBIOS, recheck ACPI/PCI paths for the target hardware, an
 
 ## Boot checks and rollback
 
-On the reference laptop, run `python3 scripts/check-xeguc.py`, `python3 scripts/check-display.py` and `python3 scripts/check-sleep-fix.py` to check XeGuC Scheduler 3, the panel link, LPSS/Wi-Fi wake and boot errors. Use the commands below for component-level inspection.
+On the reference laptop, run `python3 scripts/check-xeguc.py`, `python3 scripts/check-display.py` and `python3 scripts/check-sleep-fix.py` to check XeGuC Scheduler 3, the panel link, eDP Doze/Wake Phase 2 retry, LPSS/Wi-Fi wake and boot errors. Use the commands below for component-level inspection.
 
 ```sh
 python3 scripts/check-xeguc.py
@@ -419,14 +431,14 @@ ioreg -l -w0 | grep -E 'XeGuC|G15Sched4|G15Guc70E7|TGLPOSHOff|TGLPOSHRepairReady
 system_profiler SPAirPortDataType | grep -E 'Firmware Version|Status|Transmit Rate'
 /usr/bin/log show --last boot --info --style compact --predicate 'process == "kernel" AND (eventMessage CONTAINS "Phase 1 of link training failed" OR eventMessage CONTAINS "FB0: Hardware mode set failed" OR eventMessage CONTAINS "FB0 is not enabled")'
 system_profiler SPDisplaysDataType | grep -E 'Metal Support|Online|Resolution|UI Looks like'
-ioreg -l -w0 | grep -E 'WEXTGLRenderWait(Ready|Live)|WEXTGLPanelWakePLLReady|WEXTGLLegacyRateRequested|WEXTGLTrainingRateReady|WEXDPChannelEqualizationReady|TGLPushConstantHoldWorkaroundReady|TGLCSB12Routed|WEXInputWakeReady|Wi-Fi PCI power state'
+ioreg -l -w0 | grep -E 'WEXTGLRenderWait(Ready|Live)|WEXTGLPanelWakePLLReady|WEXTGLPanelWakeRetry|TGLQuietTrainingCalls|WEXTGLLegacyRateRequested|WEXTGLTrainingRateReady|WEXDPChannelEqualizationReady|TGLPushConstantHoldWorkaroundReady|TGLCSB12Routed|WEXInputWakeReady|Wi-Fi PCI power state'
 ioreg -l -w0 | grep -E 'TPD0|VoodooI2CHIDDevice|VoodooI2CPrecisionTouchpadHIDEventDriver'
 pmset -g log | grep -E 'Entering Sleep|Wake from|Display is turned' | tail -30
 /usr/bin/log show --last 20m --style compact --predicate 'process == "kernel" AND (eventMessage CONTAINS "Wait for VBL timed out" OR eventMessage CONTAINS "scanline not advancing" OR eventMessage CONTAINS "Flip called without enabling VBL")'
 ls -lt /Library/Logs/DiagnosticReports | grep -E 'gpuRestart|panic' | head
 ```
 
-With the compatibility option enabled, `WEXTGLTrainingRateReady=No` together with `WEXTGLLegacyRateRequested=Yes` is expected and means native rate programming. `XeGuC = Swapped70`, `G15Sched4 = Requested3` and zero failure counters in `G15Guc70E7` are expected for the current GPU route. Also check the display mode, visible output and current boot log.
+With the compatibility option enabled, `WEXTGLTrainingRateReady=No` together with `WEXTGLLegacyRateRequested=Yes` is expected and means native rate programming. `XeGuC = Swapped70`, `G15Sched4 = Requested3` and zero failure counters in `G15Guc70E7` are expected for the current GPU route; `WEXTGLPanelWakeRetry` appears only when a failed first Phase 2 training attempt triggered the internal replay. Also check the display mode, visible output and current boot log.
 
 1. On cold boot, check the internal display, touchpad and Metal 2. Test display-only off/on, real Deep Idle, lid open/close and power-button wake separately. Use the desktop for at least 15 minutes after each wake and record fresh GPU reset reports and observed lag.
 2. Change one component at a time and keep a bootable USB EFI. Record the power source, wake source, boot device and GPU report timestamps.
